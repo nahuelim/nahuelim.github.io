@@ -17,10 +17,11 @@ new chat instead of re-explaining history.
 - S8: Publicados / Cierres (red C21), solo mín–máx en TOTAL USD (sin promedios); USD/m² auto
   sobre la m² hom. de la propiedad (editable). PDF: barras sobre escala común + nota red C21.
   Margen de negociación es dato de la red (hoy 5–8%). Tendencia: select, default "En alza".
-- S9: Rango de Venta (verde) / Prueba (amarillo) / Espera (rojo, "Más de X", sin techo).
-  Prellenados desde S8 (Venta = cierres; Prueba = cierre máx→publicado máx; Espera > publicado máx),
-  editables; criterio solo en nota interna. Campo "Conclusión de valor" → bloque destacado en PDF.
-  PDF: bloque "Qué pasa si se publica por encima de la ventana" (4 puntos + valor vs tiempo).
+- S9: "Precio de publicación recomendado": un solo rango (Desde/Hasta) que se carga a mano. Debajo, como
+  referencia, los publicados y cierres de S8. (Antes eran 3 rangos: Cierre/Prueba/Espera; se sacaron para no
+  darle al dueño la excusa de "probar arriba".)
+  Campo "Conclusión de valor" → bloque destacado en PDF.
+  PDF: tarjeta del precio + barra "Dónde se ubica frente al mercado" (solo si hay publicados y cierres) + bloque "Qué pasa si se publica por encima del precio recomendado" (4 puntos + valor vs tiempo).
 - PDF: marca nueva (verde #005941, logo nl-lockup-crema, íconos verdes, foto nahuel-perfil.webp),
   numeración dinámica, intro de ACM + textos cortos por sección, "m²" se imprimía como "m"
   (helvetica sin ²) → se imprime "m2". Secciones no se parten entre páginas.
@@ -56,7 +57,7 @@ new chat instead of re-explaining history.
 - `sec-6` Comparables → filas creadas por `addTestigoRow()`; ids `t_dir_N, t_sup_N, t_tot_N, t_m2_N, t_estado_N, t_dias_N, t_link_N`
 - `sec-reporte` (S7) Reporte Inmobiliario
 - `sec-8` Mercado → `pub_tot_min/max`, `pub_m2_min/max`, `vend_tot_min/max`, `vend_m2_min/max`, `acm_dias`, `acm_margen`, `acm_tendencia`
-- `sec-9` Ventana → `v_conclusion`, `v_venta_min/max`, `v_prueba_min/max`, `v_espera`, `precio_acordado`, `compromisos`
+- `sec-9` Ventana → `v_conclusion`, `v_venta_min/max` (precio de publicación recomendado), `precio_acordado`, `compromisos`
 - `sec-agent` Modo Asesor (privado, nunca va al PDF)
 
 **Lógica (JS)**
@@ -72,7 +73,7 @@ new chat instead of re-explaining history.
 **PDF — dentro de `function generatePDF()`, en orden:**
 - Colores `PR,PG,PB` (verde) y `OR,OG,OB` (dorado acento). `header()` logos · `checkY(n)` salta de página si no entran n mm.
 - Helpers: `secN('TÍTULO')` = título numerado automático · `secTitle()` sin número · `intro(txt)` texto explicativo · `note(txt)` itálica · `grid(pairs)` pares etiqueta/valor.
-- Orden: título + intro ACM → PREPARADO PARA → PROPIEDAD (+ `escalaConservacion()`, leyenda `ESCALA`) → CARACTERÍSTICAS → OBJECIONES → PROPIEDADES COMPARABLES (+nota >90 días) → MARKET VALUATION → ANÁLISIS DE MERCADO (barras) → VENTANA DE VENTA (conclusión, cards, bloque `IMP` "qué pasa si…") → CONTACTO → footer legal.
+- Orden: título + intro ACM → PREPARADO PARA → PROPIEDAD (+ `escalaConservacion()`, leyenda `ESCALA`) → CARACTERÍSTICAS → OBJECIONES → PROPIEDADES COMPARABLES (+nota >90 días) → MARKET VALUATION → ANÁLISIS DE MERCADO (barras) → PRECIO DE PUBLICACIÓN RECOMENDADO (conclusión, tarjeta, barra, bloque `IMP` "qué pasa si…") → CONTACTO → footer legal.
 - Textos fijos del PDF: buscarlos directo (ej. `IMP=`, `SERV=`, `ESCALA=`, `intro('`).
 - Para que una sección no se parta entre páginas: `checkY(alto_estimado)` justo antes de su `secN(...)`.
 

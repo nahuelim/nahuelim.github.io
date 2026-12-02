@@ -273,6 +273,7 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-h
 .rango-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .rango-card{border:2px solid;border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px}
 .rango-card .field input{background:#fff}
+.rango-dos{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .rango-title{font-size:11px;letter-spacing:1.2px;text-transform:uppercase;font-weight:700}
 .rango-card.verde{border-color:#1F7A4D;background:#E6F2EA}.rango-card.verde .rango-title{color:#1F7A4D}
 .rango-card.amarillo{border-color:#B7791F;background:#FBF3E0}.rango-card.amarillo .rango-title{color:#8A5A12}
@@ -698,7 +699,7 @@ const AR_IG=1.0000;
     <div class="section" id="sec-9">
       <div class="section-header" onclick="toggleSection('sec-9')">
         <div class="section-num">9</div>
-        <div class="section-title">Ventana de Valor &amp; Estrategia</div>
+        <div class="section-title">Precio de publicación recomendado</div>
         <div class="section-chevron open">▾</div>
       </div>
       <div class="section-body" id="body-sec-9">
@@ -706,23 +707,14 @@ const AR_IG=1.0000;
           <label>Conclusión de valor (va al PDF)</label>
           <textarea id="v_conclusion" placeholder="Ej: Los comparables se publican entre USD X y USD Y/m², pero varios llevan más de 90 días sin venderse. Sumando las objeciones de la unidad, sugerimos trabajar entre USD A y USD B, donde la propiedad se diferencia de la oferta actual."></textarea>
         </div>
-        <div class="rango-cards">
-          <div class="rango-card verde">
-            <div class="rango-title">Rango de Cierre</div>
-            <div class="field"><label>Desde (USD)</label><input type="text" inputmode="numeric" id="v_venta_min" oninput="this.dataset.manual='1'"></div>
-            <div class="field"><label>Hasta (USD)</label><input type="text" inputmode="numeric" id="v_venta_max" oninput="this.dataset.manual='1'"></div>
-          </div>
-          <div class="rango-card amarillo">
-            <div class="rango-title">Rango de Prueba</div>
-            <div class="field"><label>Desde (USD)</label><input type="text" inputmode="numeric" id="v_prueba_min" oninput="this.dataset.manual='1'"></div>
-            <div class="field"><label>Hasta (USD)</label><input type="text" inputmode="numeric" id="v_prueba_max" oninput="this.dataset.manual='1'"></div>
-          </div>
-          <div class="rango-card rojo">
-            <div class="rango-title">Rango de Espera</div>
-            <div class="field"><label>Más de (USD)</label><input type="text" inputmode="numeric" id="v_espera" oninput="this.dataset.manual='1'"></div>
+        <div class="rango-card verde">
+          <div class="rango-title">Precio de publicación recomendado</div>
+          <div class="rango-dos">
+            <div class="field"><label>Desde (USD)</label><input type="text" inputmode="numeric" id="v_venta_min"></div>
+            <div class="field"><label>Hasta (USD)</label><input type="text" inputmode="numeric" id="v_venta_max"></div>
           </div>
         </div>
-        <div class="callout" style="font-size:11px;margin:6px 0"><strong>Solo para vos:</strong> se completan solos desde la sección 8 — Venta = rango de cierres · Prueba = de cierre máx. a publicado máx. · Espera = más que el publicado máx. Editá cualquier valor si querés otro criterio. En el PDF, Espera sale sin techo.</div>
+        <div class="callout" id="v_ref" style="font-size:11px;margin:6px 0"><strong>Solo para vos:</strong> cargalo a mano. Como referencia, completá la sección 8 (publicados y cierres) y aparecen acá.</div>
         <div class="field" style="margin-top:8px">
           <label>Análisis del valor y fuentes (va al PDF)</label>
           <textarea id="v_analisis" style="min-height:160px" placeholder="Comparables, referencia de la zona, ajustes y fuentes."></textarea>
@@ -965,10 +957,12 @@ function calcAcmM2(){
 // ── S9: rangos contiguos desde S8 (editables) ──
 function calcRangos(){
   const g=id=>document.getElementById(id)?.value||'';
-  const vMin=g('vend_tot_min'), vMax=g('vend_tot_max'), pMax=g('pub_tot_max');
-  setAuto('v_venta_min',vMin); setAuto('v_venta_max',vMax);
-  setAuto('v_prueba_min',vMax); setAuto('v_prueba_max',pMax);
-  setAuto('v_espera',pMax);
+  // ponytail: ya no se completa solo; muestra la sección 8 como referencia y el precio lo decidís vos
+  const r=(a,b)=>(a||b)?(a||'—')+' – '+(b||'—'):'';
+  const ref=[r(g('pub_tot_min'),g('pub_tot_max'))&&'Publicados USD '+r(g('pub_tot_min'),g('pub_tot_max')),
+             r(g('vend_tot_min'),g('vend_tot_max'))&&'Cierres USD '+r(g('vend_tot_min'),g('vend_tot_max'))].filter(Boolean).join(' · ');
+  const box=document.getElementById('v_ref');
+  if(box) box.innerHTML='<strong>Solo para vos:</strong> '+(ref?'referencia de la sección 8: '+ref.replace(/[<>&]/g,'')+'. ':'')+'Cargalo a mano.';
 }
 
 // M² homogénea = media entre cubierta y total (auto)
@@ -1062,7 +1056,7 @@ function collect() {
     testigos,testigos_notas:g('testigos_notas'),
     reporte:{sup:g('ri_sup'),m2:g('ri_m2'),total:g('ri_total'),notas:g('ri_notas')},
     acm:{pub_tot_min:g('pub_tot_min'),pub_tot_max:g('pub_tot_max'),pub_m2_min:g('pub_m2_min'),pub_m2_max:g('pub_m2_max'),vend_tot_min:g('vend_tot_min'),vend_tot_max:g('vend_tot_max'),vend_m2_min:g('vend_m2_min'),vend_m2_max:g('vend_m2_max'),dias:g('acm_dias'),margen:g('acm_margen'),tendencia:g('acm_tendencia'),notas:g('acm_notas')},
-    ventana:{conclusion:g('v_conclusion'),venta_min:g('v_venta_min'),venta_max:g('v_venta_max'),prueba_min:g('v_prueba_min'),prueba_max:g('v_prueba_max'),espera:g('v_espera'),precio_acordado:g('precio_acordado'),analisis:g('v_analisis'),compromisos:g('compromisos')}
+    ventana:{conclusion:g('v_conclusion'),venta_min:g('v_venta_min'),venta_max:g('v_venta_max'),precio_acordado:g('precio_acordado'),analisis:g('v_analisis'),compromisos:g('compromisos')}
   };
 }
 
@@ -1259,40 +1253,45 @@ function generatePDF() {
     }
   }
 
-  // ── VENTANA DE VALOR: semáforo de 3 rangos ──
+  // ── PRECIO DE PUBLICACIÓN RECOMENDADO: un solo rango + dónde cae frente a publicados y cierres ──
   {
-    const v=d.ventana;
-    const cards=[
-      {t:'RANGO DE CIERRE',val:rng(v.venta_min,v.venta_max),on:!!(v.venta_min||v.venta_max),bd:[31,122,77],bg:[230,242,234],tx:[31,122,77],
-       d:'Es el rango con más probabilidad de venta en plazos razonables.'},
-      {t:'RANGO DE PRUEBA',val:rng(v.prueba_min,v.prueba_max),on:!!(v.prueba_min||v.prueba_max),bd:[183,121,31],bg:[251,243,224],tx:[138,90,18],
-       d:'Sirve para testear el mercado durante un tiempo acotado.'},
-      {t:'RANGO DE ESPERA',val:v.espera?('Más de USD '+v.espera):'',on:!!v.espera,bd:[153,27,27],bg:[249,229,229],tx:[153,27,27],
-       d:'La propiedad deja de recibir consultas y pierde vigencia e importancia frente a la competencia.'}
-    ].filter(c=>c.on);
-    if(pdfOn('sec-9') && (cards.length||v.conclusion||v.analisis||v.compromisos)){
-      checkY((v.conclusion?45:0)+(cards.length?115:0)+(v.precio_acordado?16:0)+20); // no partir la sección entre páginas
-      secN('VENTANA DE VALOR');
-      intro('Dónde se ubique el precio define cuánto tarda en venderse. Estos rangos muestran qué esperar en cada caso.');
+    const v=d.ventana, precio=!!(v.venta_min||v.venta_max);
+    if(pdfOn('sec-9') && (precio||v.conclusion||v.analisis||v.compromisos)){
+      checkY((v.conclusion?45:0)+(precio?110:0)+(v.precio_acordado?16:0)+20); // no partir la sección entre páginas
+      secN('PRECIO DE PUBLICACIÓN RECOMENDADO');
+      intro('El precio de publicación define cuántos compradores encuentran la propiedad y cuánto tarda en venderse.');
       if(v.conclusion){ doc.setFontSize(9); const cl=doc.splitTextToSize(v.conclusion,CW-10); const hh=cl.length*4.4+12;
         checkY(hh+3); doc.setFillColor(227,238,233); doc.rect(M,y,CW,hh,'F'); doc.setFillColor(PR,PG,PB); doc.rect(M,y,1.2,hh,'F');
         doc.setFont('helvetica','bold'); doc.setFontSize(8.5); doc.setTextColor(PR,PG,PB); doc.text('CONCLUSIÓN DE VALOR',M+5,y+6);
         doc.setFont('helvetica','normal'); doc.setFontSize(9); doc.setTextColor(VAL[0],VAL[1],VAL[2]); doc.text(cl,M+5,y+11.5); y+=hh+5; }
-      if(cards.length){
-        const gap=4, cw=(CW-gap*(cards.length-1))/cards.length;
-        doc.setFontSize(7.6);
-        const ch=17+Math.max.apply(null,cards.map(c=>doc.splitTextToSize(c.d,cw-7).length))*3.6+3;
-        checkY(ch+4);
-        cards.forEach((c,i)=>{ const x=M+i*(cw+gap);
-          doc.setDrawColor(c.bd[0],c.bd[1],c.bd[2]); doc.setLineWidth(0.7); doc.setFillColor(c.bg[0],c.bg[1],c.bg[2]); doc.roundedRect(x,y,cw,ch,2,2,'FD');
-          doc.setFont('helvetica','bold'); doc.setFontSize(8); doc.setTextColor(c.tx[0],c.tx[1],c.tx[2]); doc.text(c.t,x+3.5,y+6);
-          doc.setFontSize(cw<60?10:11.5); doc.setTextColor(VAL[0],VAL[1],VAL[2]); doc.text(c.val,x+3.5,y+12.5);
-          doc.setFont('helvetica','normal'); doc.setFontSize(7.6); doc.setTextColor(70,76,72);
-          doc.text(doc.splitTextToSize(c.d,cw-7),x+3.5,y+18); });
-        doc.setLineWidth(0.2); y+=ch+6;
+      if(precio){
+        const ch=25; checkY(ch+4);
+        doc.setDrawColor(PR,PG,PB); doc.setLineWidth(0.7); doc.setFillColor(227,238,233); doc.roundedRect(M,y,CW,ch,2,2,'FD'); doc.setLineWidth(0.2);
+        doc.setFont('helvetica','bold'); doc.setFontSize(8.5); doc.setTextColor(PR,PG,PB); doc.text('PRECIO DE PUBLICACIÓN RECOMENDADO',M+5,y+6.5);
+        doc.setFontSize(17); doc.setTextColor(VAL[0],VAL[1],VAL[2]); doc.text(rng(v.venta_min,v.venta_max),M+5,y+15);
+        doc.setFont('helvetica','normal'); doc.setFontSize(8.3); doc.setTextColor(70,76,72);
+        doc.text('Compite con la oferta actual de la zona y deja margen para la negociación.',M+5,y+21);
+        y+=ch+6;
+        // Barra: solo si están publicados y cierres (si falta uno, no se dibuja)
+        const a=d.acm, filas=[['Publicadas hoy',a.pub_tot_min,a.pub_tot_max,[201,195,180]],['Vendidas (cierres)',a.vend_tot_min,a.vend_tot_max,[143,181,165]],
+          ['Precio recomendado',v.venta_min,v.venta_max,[PR,PG,PB]]];
+        if(filas.every(f=>num(f[1])||num(f[2]))){
+          const vals=filas.flatMap(f=>[num(f[1]),num(f[2])]).filter(Boolean), lo=Math.min.apply(null,vals), hi=Math.max.apply(null,vals), span=(hi-lo)||1;
+          const x0=M+42, x1=M+CW, X=n=>x0+(n-lo)/span*(x1-x0);
+          checkY(filas.length*7+16);
+          doc.setFont('helvetica','bold'); doc.setFontSize(8.5); doc.setTextColor(PR,PG,PB); doc.text('DÓNDE SE UBICA FRENTE AL MERCADO',M,y+4); y+=8;
+          filas.forEach((f,i)=>{ const p=num(f[1])||num(f[2]), q=num(f[2])||num(f[1]);
+            doc.setFont('helvetica',i===2?'bold':'normal'); doc.setFontSize(8); doc.setTextColor(i===2?PR:70,i===2?PG:76,i===2?PB:72); doc.text(f[0],M,y+3.4);
+            doc.setFillColor(243,241,235); doc.roundedRect(x0,y,x1-x0,4.4,2,2,'F');
+            const xa=X(p), xb=Math.max(X(q),xa+2.5);
+            doc.setFillColor(f[3][0],f[3][1],f[3][2]); doc.roundedRect(xa,y,xb-xa,4.4,2,2,'F'); y+=7; });
+          doc.setFont('helvetica','normal'); doc.setFontSize(7.3); doc.setTextColor(LBL[0],LBL[1],LBL[2]);
+          const k=n=>'USD '+Math.round(n/1000)+'k';
+          doc.text(k(lo),x0,y+1.5); doc.text(k(hi),x1,y+1.5,{align:'right'}); y+=7;
+        }
         note('Valores de referencia. El precio final se define en la negociación, según el momento del mercado y el perfil del comprador.',0);
         y+=4;
-        // Por qué no publicar por encima de la ventana
+        // Por qué no publicar por encima del precio recomendado
         const IMP=[['Sin consultas:','los compradores filtran por precio en los portales. Una propiedad cara ni siquiera aparece en su búsqueda.'],
           ['Menos exposición:','el aviso pierde clics y los portales lo bajan de posición.'],
           ['Se "quema":','acumula días publicada y el comprador empieza a sospechar que tiene algún problema.'],
@@ -1301,7 +1300,7 @@ function generatePDF() {
         const lines=IMP.map(([k,t])=>doc.splitTextToSize(t,CW-44));
         const bh=12+lines.reduce((a,l)=>a+l.length*4+1.5,0)+8;
         checkY(bh); doc.setFillColor(247,244,236); doc.rect(M,y,CW,bh,'F');
-        doc.setFont('helvetica','bold'); doc.setFontSize(8.5); doc.setTextColor(PR,PG,PB); doc.text('QUÉ PASA SI SE PUBLICA POR ENCIMA DE LA VENTANA',M+4,y+6.5);
+        doc.setFont('helvetica','bold'); doc.setFontSize(8.5); doc.setTextColor(PR,PG,PB); doc.text('QUÉ PASA SI SE PUBLICA POR ENCIMA DEL PRECIO RECOMENDADO',M+4,y+6.5);
         let yy=y+12.5;
         IMP.forEach(([k,t],i)=>{ doc.setFont('helvetica','bold'); doc.setFontSize(8.3); doc.setTextColor(VAL[0],VAL[1],VAL[2]); doc.text(k,M+4,yy);
           doc.setFont('helvetica','normal'); doc.setTextColor(70,76,72); doc.text(lines[i],M+40,yy); yy+=lines[i].length*4+1.5; });
@@ -1567,9 +1566,7 @@ function populateForm(d) {
   s('acm_tendencia', acm.tendencia||d.acm_tendencia); s('acm_notas', acm.notas||d.acm_notas);
   // S9 — rangos (valores guardados cuentan como manuales; borradores viejos: un solo valor por fila)
   const v = d.ventana||d;
-  man('v_venta_min', v.venta_min); man('v_venta_max', v.venta_max??v.cierre_tot);
-  man('v_prueba_min', v.prueba_min); man('v_prueba_max', v.prueba_max??v.lanch_tot);
-  man('v_espera', v.espera??v.pub_tot);
+  man('v_venta_min', v.venta_min); man('v_venta_max', v.venta_max??v.cierre_tot);   // ACMs viejos: abre con el rango de cierre
   s('v_conclusion', v.conclusion); s('precio_acordado', v.precio_acordado||d.precio_acordado); s('v_analisis', v.analisis); s('compromisos', v.compromisos||d.compromisos);
   calcAcmM2();
   updateProgress();
