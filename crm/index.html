@@ -196,6 +196,7 @@
   .po .ed { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:8px; } .po .ed .ancho2 { grid-column:1 / -1; } .po .ed label { font-size:12px; color:var(--tinta-suave); margin:0; }
   /* Cartera tipo planilla */
   .pl { background:var(--blanco); border:1px solid var(--linea); border-radius:12px; overflow:hidden; margin-bottom:10px; }
+  button.ocupado { opacity:.55; pointer-events:none; } button:disabled { cursor:default; }
   .pl .gh { background:#ECE6D8; padding:8px 10px; font-weight:700; color:var(--tinta-suave); font-size:12px; letter-spacing:.05em; text-transform:uppercase; display:flex; border-top:1px solid var(--linea); }
   h3.lado { display:flex; font-size:18px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--tinta); margin:22px 2px 8px; }
   h3.lado:first-child { margin-top:4px; } h3.lado span { margin-left:auto; color:var(--tinta-suave); font-weight:600; }
@@ -377,7 +378,7 @@
 
 <script>
 const VERSION = '53';
-const COMPILACION = '53';   // cambia con cada ajuste de la app (sin cambiar Code.gs): se ve en Ajustes                               // tiene que coincidir con VERSION en Code.gs
+const COMPILACION = '53.1';   // cambia con cada ajuste de la app (sin cambiar Code.gs): se ve en Ajustes                               // tiene que coincidir con VERSION en Code.gs
 const waUrl = (tel, texto) => 'https://wa.me/' + tel + (texto ? '?text=' + encodeURIComponent(texto) : '');   // abre la app de WhatsApp instalada
 const BLOQUEO_MIN = 60;                            // minutos en segundo plano antes de pedir Face ID de nuevo
 const LS = { url:'crm_url', key:'crm_key', cred:'crm_cred' };
@@ -444,7 +445,13 @@ function el(tag, attrs, ...hijos) {
   const e = document.createElement(tag);
   Object.entries(attrs || {}).forEach(([k, v]) => {
     if (v === undefined || v === null || v === false) return;
-    if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (k === 'cls') e.className = v; else if (k === 'icon') e.insertAdjacentHTML('afterbegin', ICON[v]); else e.setAttribute(k, v);
+    // Botón que espera al servidor: queda bloqueado hasta que termina (un segundo toque no repite la acción)
+    if (k === 'onclick' && tag === 'button') e.addEventListener('click', ev => {
+      if (e.disabled) return;
+      const r = v(ev);
+      if (r && r.then) { e.disabled = true; e.classList.add('ocupado'); r.catch(() => {}).finally(() => { e.disabled = false; e.classList.remove('ocupado'); }); }
+    });
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (k === 'cls') e.className = v; else if (k === 'icon') e.insertAdjacentHTML('afterbegin', ICON[v]); else e.setAttribute(k, v);
   });
   hijos.flat(Infinity).forEach(h => { if (h !== '' && h != null && h !== false) e.append(h instanceof Node ? h : document.createTextNode(String(h))); });
   return e;
@@ -1527,6 +1534,8 @@ async function abrir(id, seg, ya) {
           }}, 'Copiar y registrar'), bWaChico(r.wa)));
       toast(e.eventoId ? 'Evento corregido' : 'Evento creado en Calendar');
       refrescar();
+      // Ya está en Calendar: el botón queda en "Creado ✓" hasta que cambies algo (así no se duplica)
+      setTimeout(() => { crear.disabled = true; crear.textContent = e.eventoId ? 'Corregido ✓' : 'Creado en Calendar ✓'; });
     }}, 'Crear evento');
     corregir.addEventListener('change', () => { crear.textContent = corregir.checked ? 'Guardar corrección' : 'Crear evento'; });
     caja.append(el('h3', {}, 'Agendar en Calendar'),
@@ -1534,6 +1543,7 @@ async function abrir(id, seg, ya) {
         campo('Piso y depto', uf), campo('Localidad', localidad), fNombre, fColega, fVend, fComp, campo('Fecha', fecha), campo('Hora', hora)),
       ultimo ? el('label', { style:'display:flex;gap:8px;align-items:center;margin-top:12px' }, corregir, 'Corregir el último evento: ' + ultimo.texto) : '',
       el('div', { style:'margin-top:12px' }, crear), salida);
+    caja.addEventListener('input', ev => { if (ev.target !== salida && !salida.contains(ev.target) && crear.disabled && !crear.classList.contains('ocupado')) { crear.disabled = false; crear.textContent = corregir.checked ? 'Guardar corrección' : 'Crear evento'; } });
     ajustar();
     return caja;
   };
