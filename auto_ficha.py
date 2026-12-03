@@ -1580,7 +1580,7 @@ def nombre_unico(directorio: Path, nombre_base: str) -> Path:
 
 
 # ─── AVISO "YA ESTÁ ONLINE" (pantalla + notificación ntfy al celular) ─────────────
-# El tema vive FUERA del repo (el repo es público y git_push hace `git add .`).
+# El tema vive FUERA del repo (el repo es público).
 NTFY_FILE = REPO_PATH.parent / '.ntfy_topic'
 ESTADO_PUBLICACION = {}  # archivo -> 'publicando' | 'online' | 'demorado'
 
@@ -1640,7 +1640,10 @@ def git_push(repo: Path, mensaje: str):
     if lock.exists():
         try: lock.unlink()
         except OSError: pass
-    subprocess.run(['git', 'add', '.'], cwd=repo, check=True, capture_output=True)
+    # Solo lo que genera el generador: fichas y fotos. Nunca `git add .` (el repo es público y en la carpeta
+    # de la Mac puede haber archivos privados, como una copia del Code.gs con el ID del Sheet).
+    rutas = [r for r in ('fichas', 'assets/fotos') if (repo / r).exists()]   # git falla si una ruta no existe
+    subprocess.run(['git', 'add', '-A', '--', *rutas], cwd=repo, check=True, capture_output=True)
     subprocess.run(['git', 'commit', '-m', mensaje], cwd=repo, check=True, capture_output=True)
     # si se editó algo desde GitHub web, el push sin pull es rechazado (non-fast-forward)
     subprocess.run(['git', 'pull', '--rebase', '--autostash'], cwd=repo, check=True, capture_output=True)

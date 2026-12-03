@@ -4,3 +4,5 @@ input/
 __pycache__/
 *.pyc
 .DS_Store
+# Privados: nunca al repo público (Apps Script con IDs del Sheet, borradores)
+*.gs
