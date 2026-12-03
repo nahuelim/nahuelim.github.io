@@ -561,7 +561,7 @@ const AR_IG=1.0000;
       </div>
       <div class="section-body" id="body-sec-4">
         <table class="rating-table">
-          <thead><tr><th>Atributo</th><th>Malo</th><th>Reg</th><th>Bueno</th><th>Exc.</th></tr></thead>
+          <thead><tr><th>Atributo</th><th>Desfav.</th><th>Neutro</th><th>Fav.</th><th>Muy fav.</th></tr></thead>
           <tbody id="rating-body"></tbody>
         </table>
       </div>
@@ -779,10 +779,13 @@ const PASSWORD = "2025"; // cambiá antes de subir
 
 const BARRIOS_CABA = ["Agronomía","Almagro","Balvanera","Barracas","Belgrano","Boedo","Caballito","Chacarita","Coghlan","Colegiales","Constitución","Flores","Floresta","La Boca","La Paternal","Liniers","Mataderos","Monte Castro","Montserrat","Nueva Pompeya","Núñez","Palermo","Parque Avellaneda","Parque Chacabuco","Parque Chas","Parque Patricios","Puerto Madero","Recoleta","Retiro","Saavedra","San Cristóbal","San Nicolás","San Telmo","Vélez Sársfield","Versalles","Villa Crespo","Villa del Parque","Villa Devoto","Villa Gral. Mitre","Villa Lugano","Villa Luro","Villa Ortúzar","Villa Pueyrredón","Villa Real","Villa Riachuelo","Villa Santa Rita","Villa Soldati","Villa Urquiza"];
 
-const ATRIBUTOS = ["Luminosidad","Ventilación","Accesibilidad (ascensor)","Distribución interna","Mantenimiento / modernización","Visuales y orientación","Aire libre (balcón/terraza)","Conectividad y transporte"];
-const NIVELES = ["Malo","Regular","Bueno","Excelente"];
+const ATRIBUTOS = ["Luminosidad","Ventilación","Distribución interna","Mantenimiento / modernización","Visuales y orientación","Aire libre (balcón/terraza)","Conectividad y transporte"];
+const NIVELES = ["Desfavorable","Neutro","Favorable","Muy favorable"];
+// ACMs guardados antes del 03/12/2026: escala y objeciones con los nombres viejos
+const NIVELES_VIEJOS = ["Malo","Regular","Bueno","Excelente"];
+const OBJECIONES_VIEJAS = {"Sin luz natural — contrafrente o pozo de luz":"Poca luz natural (contrafrente o pozo de luz)","Zona conflictiva o cerca de cancha / estadio":"Ruido o movimiento en el entorno (cancha, avenida, tránsito)","Estado de mantenimiento regular o malo":"Requiere puesta en valor","Distribución disfuncional o poco práctica":"Distribución poco práctica","Problemas estructurales o de humedad en el edificio":"Humedad o reparaciones pendientes en el edificio"};
 
-const OBJECIONES = ["Sin ascensor / acceso solo por escalera","Sin luz natural — contrafrente o pozo de luz","Sin visual / da a medianera o pared ciega","Zona conflictiva o cerca de cancha / estadio","Estado de mantenimiento regular o malo","Escaleras internas (PH de dos plantas, duplex)","Distribución disfuncional o poco práctica","Obras linderas activas en este momento","Problemas estructurales o de humedad en el edificio","Expensas altas respecto del promedio de la zona","Sin espacios exteriores (balcón/terraza)"];
+const OBJECIONES = ["Sin ascensor / acceso solo por escalera","Poca luz natural (contrafrente o pozo de luz)","Ruido o movimiento en el entorno (cancha, avenida, tránsito)","Requiere puesta en valor","Escaleras internas (PH de dos plantas, duplex)","Distribución poco práctica","Obras linderas activas en este momento","Humedad o reparaciones pendientes en el edificio","Expensas altas respecto del promedio de la zona"];
 
 
 // ── LOGIN ──
@@ -1155,15 +1158,15 @@ function generatePDF() {
   }
 
   const sf=d.secundarias.filter(s=>s.nivel);
-  if(pdfOn('sec-4') && sf.length){ secN('CARACTERÍSTICAS'); intro('La ubicación, la superficie y la antigüedad definen el valor de base.\nEstos atributos propios de la unidad suman o restan valor dentro de ese rango.'); grid(sf.map(s=>[s.atributo+':',s.nivel])); y+=3; }
+  if(pdfOn('sec-4') && sf.length){ secN('CARACTERÍSTICAS'); intro('Cómo se compara la unidad con las propiedades que compiten con ella. Lo que juega a favor ayuda a que se venda en menos tiempo; lo que juega en contra es lo que el comprador va a usar para negociar.'); grid(sf.map(s=>[s.atributo+':',s.nivel])); y+=3; }
 
   if(pdfOn('sec-5') && d.objeciones.length){
-    secN('OBJECIONES DETECTADAS');
+    secN('LO QUE EL COMPRADOR VA A PLANTEAR');
     const obs=d.objeciones, half=Math.ceil(obs.length/2), colW=CW/2;
     for(let i=0;i<half;i++){ checkY(7);
       doc.setFont('helvetica','normal'); doc.setFontSize(8.5); doc.setTextColor(VAL[0],VAL[1],VAL[2]);
-      doc.setFillColor(192,57,43); doc.circle(M+2,y-1.3,1.4,'F'); doc.text(obs[i],M+6,y);
-      if(obs[i+half]){ doc.setFillColor(192,57,43); doc.circle(M+colW+2,y-1.3,1.4,'F'); doc.text(obs[i+half],M+colW+6,y); }
+      doc.setFillColor(LBL[0],LBL[1],LBL[2]); doc.circle(M+2,y-1.3,1.4,'F'); doc.text(obs[i],M+6,y);
+      if(obs[i+half]){ doc.setFillColor(LBL[0],LBL[1],LBL[2]); doc.circle(M+colW+2,y-1.3,1.4,'F'); doc.text(obs[i+half],M+colW+6,y); }
       y+=7; }
     note(d.objeciones_notas); y+=3;
   }
@@ -1505,17 +1508,19 @@ function populateForm(d) {
   if (p.sup) { const _h=document.getElementById('sup'); if(_h) _h.dataset.manual='1'; }
   // S4 — ratings
   if (d.secundarias?.length) {
-    d.secundarias.forEach((item, ai) => {
-      if (item.nivel) {
-        const li = ['Malo','Regular','Bueno','Excelente'].indexOf(item.nivel);
-        if (li >= 0) selectRating(ai, li);
-      }
+    d.secundarias.forEach(item => {
+      const ai = ATRIBUTOS.indexOf(item.atributo);
+      if (ai < 0 || !item.nivel) return;
+      let li = NIVELES.indexOf(item.nivel);
+      if (li < 0) li = NIVELES_VIEJOS.indexOf(item.nivel);
+      if (li >= 0) selectRating(ai, li);
     });
   }
   // S5 — objeciones
   if (d.objeciones?.length) {
+    const obs = d.objeciones.map(o => OBJECIONES_VIEJAS[o] || o);
     OBJECIONES.forEach((obj, i) => {
-      if (d.objeciones.includes(obj)) {
+      if (obs.includes(obj)) {
         checked[i] = true;
         const items = document.querySelectorAll('#objeciones-list .check-item');
         if (items[i]) items[i].classList.add('checked');
