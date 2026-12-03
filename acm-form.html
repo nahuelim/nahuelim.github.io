@@ -1289,24 +1289,11 @@ function generatePDF() {
           const k=n=>'USD '+Math.round(n/1000)+'k';
           doc.text(k(lo),x0,y+1.5); doc.text(k(hi),x1,y+1.5,{align:'right'}); y+=7;
         }
-        note('Valores de referencia. El precio final se define en la negociación, según el momento del mercado y el perfil del comprador.',0);
+        // Por qué no publicar por encima: como nota, sin recuadro
+        note('Valores de referencia. El precio final se define en la negociación, según el momento del mercado y el perfil del comprador. '+
+          'Publicar por encima de este precio suele costar consultas (los compradores filtran por precio en los portales) y exposición; '+
+          'la propiedad acumula días publicada y termina negociando a la baja. Valor y tiempo van en sentido opuesto.',0);
         y+=4;
-        // Por qué no publicar por encima del precio recomendado
-        const IMP=[['Sin consultas:','los compradores filtran por precio en los portales. Una propiedad cara ni siquiera aparece en su búsqueda.'],
-          ['Menos exposición:','el aviso pierde clics y los portales lo bajan de posición.'],
-          ['Se "quema":','acumula días publicada y el comprador empieza a sospechar que tiene algún problema.'],
-          ['Ofertas más bajas:','una propiedad estancada negocia desde la debilidad.']];
-        doc.setFontSize(8.3);
-        const lines=IMP.map(([k,t])=>doc.splitTextToSize(t,CW-44));
-        const bh=12+lines.reduce((a,l)=>a+l.length*4+1.5,0)+8;
-        checkY(bh); doc.setFillColor(247,244,236); doc.rect(M,y,CW,bh,'F');
-        doc.setFont('helvetica','bold'); doc.setFontSize(8.5); doc.setTextColor(PR,PG,PB); doc.text('QUÉ PASA SI SE PUBLICA POR ENCIMA DEL PRECIO RECOMENDADO',M+4,y+6.5);
-        let yy=y+12.5;
-        IMP.forEach(([k,t],i)=>{ doc.setFont('helvetica','bold'); doc.setFontSize(8.3); doc.setTextColor(VAL[0],VAL[1],VAL[2]); doc.text(k,M+4,yy);
-          doc.setFont('helvetica','normal'); doc.setTextColor(70,76,72); doc.text(lines[i],M+40,yy); yy+=lines[i].length*4+1.5; });
-        doc.setFont('helvetica','italic'); doc.setFontSize(8.3); doc.setTextColor(PR,PG,PB);
-        doc.text('Valor y tiempo van en sentido opuesto: cuanto más tiempo publicada, menor el valor final.',M+4,yy+2);
-        y+=bh+5;
       }
       if(v.analisis){ doc.setFontSize(8.5); const al=doc.splitTextToSize(v.analisis,CW-10); const lh=4.1;
         // titulo + texto, partido entre paginas si es largo

@@ -21,7 +21,7 @@ new chat instead of re-explaining history.
   referencia, los publicados y cierres de S8. (Antes eran 3 rangos: Cierre/Prueba/Espera; se sacaron para no
   darle al dueño la excusa de "probar arriba".)
   Campo "Conclusión de valor" → bloque destacado en PDF.
-  PDF: tarjeta del precio + barra "Dónde se ubica frente al mercado" (solo si hay publicados y cierres) + bloque "Qué pasa si se publica por encima del precio recomendado" (4 puntos + valor vs tiempo).
+  PDF: tarjeta del precio + barra "Dónde se ubica frente al mercado" (solo si hay publicados y cierres) + nota (no recuadro) de qué pasa si se publica por encima.
 - PDF: marca nueva (verde #005941, logo nl-lockup-crema, íconos verdes, foto nahuel-perfil.webp),
   numeración dinámica, intro de ACM + textos cortos por sección, "m²" se imprimía como "m"
   (helvetica sin ²) → se imprime "m2". Secciones no se parten entre páginas.
