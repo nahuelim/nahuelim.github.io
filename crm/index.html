@@ -378,7 +378,7 @@
 
 <script>
 const VERSION = '53';
-const COMPILACION = '53.4';   // cambia con cada ajuste de la app (sin cambiar Code.gs): se ve en Ajustes                               // tiene que coincidir con VERSION en Code.gs
+const COMPILACION = '53.5';   // cambia con cada ajuste de la app (sin cambiar Code.gs): se ve en Ajustes                               // tiene que coincidir con VERSION en Code.gs
 const waUrl = (tel, texto) => 'https://wa.me/' + tel + (texto ? '?text=' + encodeURIComponent(texto) : '');   // abre la app de WhatsApp instalada
 const BLOQUEO_MIN = 60;                            // minutos en segundo plano antes de pedir Face ID de nuevo
 const LS = { url:'crm_url', key:'crm_key', cred:'crm_cred' };
@@ -410,7 +410,7 @@ const VENTA_SEGUIMIENTO = ['NO CAPTADA','CON OTRA INMO'];
 const CAMPOS_SEG_VENDEDOR = ['FECHA PRELISTING','OTRA INMO','OTRA INMO LINK','OTRA INMO DESDE','FIN AUTORIZACION'];
 const CATEGORIAS = ['Primer contacto','Responde','Calificar','Opciones y visitas','Cadencia sin respuesta','Vendedores','Reactivar y fechas','Relación'];
 const MOTIVOS = ['NO BUSCA AHORA','COMPRO CON OTRO','VENDIO CON OTRO','ALQUILER','NUMERO INVALIDO','NO INTERESADO','BARRILETE','COLEGA','OTRO AGENTE C21','BLOQUEADO','OTRO'];
-const FUENTES = ['C21','Instagram','Facebook','TikTok','Rumbo','Referido','Conocido','Amigo','Colega','Otro'];
+const FUENTES = ['C21','Instagram','Facebook','TikTok','Portal','Referido','Conocido','Amigo','Colega','Otro'];
 const TIPOS = ['Departamento','PH','Casa'];
 const AMBS = ['','1','2','3','4','5+'], AMBS_TXT = ['—','1','2','3','4','5 o más'];
 const AMB_MAX_SUGERIDO = { '1':'2', '2':'3', '3':'4', '4':'5+', '5+':'5+' };   // al elegir el minimo, propone el maximo
