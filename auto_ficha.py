@@ -798,6 +798,9 @@ function copiarLink() {
 
 function showStatus(msg, type) {
   const el = document.getElementById('status-msg');
+  // el mensaje vive en el formulario; si el formulario está oculto (falló Extraer), mostrarlo bajo el link
+  if (document.getElementById('form-card').style.display === 'none') document.getElementById('url-hint').after(el);
+  else document.getElementById('mapa-confirm').before(el);
   el.textContent = msg;
   el.className = 'status ' + type;
   el.style.display = 'block';
