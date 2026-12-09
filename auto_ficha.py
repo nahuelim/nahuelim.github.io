@@ -758,7 +758,7 @@ async function generarFicha(modo = 'auto') {
     box.scrollIntoView({ behavior: 'smooth' });
     if (!data.push_error) esperarOnline(data.archivo);
   } catch(e) {
-    showStatus('Error al generar la ficha.', 'error');
+    showStatus('Error al generar la ficha: ' + e.message + '. Mirá la ventana de Terminal del generador (¿se cerró el servidor?).', 'error');
   } finally {
     setBtnLoading('btn-generar', false);
   }
@@ -1842,6 +1842,17 @@ def index():
 def brand_assets(fname):
     from flask import send_from_directory
     return send_from_directory(REPO_PATH / "assets", fname)
+
+
+@app.errorhandler(Exception)
+def _error_json(e):
+    """Cualquier excepción no prevista vuelve como JSON con el motivo (antes: página 500 → 'Error al generar la ficha.' sin detalle)."""
+    import traceback
+    from werkzeug.exceptions import HTTPException
+    if isinstance(e, HTTPException):
+        return e
+    print(traceback.format_exc(), flush=True)
+    return jsonify({'error': f'{type(e).__name__}: {e} (el detalle quedó en la ventana de Terminal del generador)'}), 500
 
 
 @app.route('/extraer', methods=['POST'])
