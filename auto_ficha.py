@@ -1328,8 +1328,9 @@ def detectar_portal(url_o_path: str) -> str:
     for clave, portal in _PORTALES:
         if clave in texto.lower():
             return portal
-    raise ValueError('No reconozco el portal de este link. Funciona con ZonaProp, MercadoLibre, Argenprop, Century 21, Propio y Roomix; '
-                     'para otro, usá "Manual".')
+    sitio = texto if not p.exists() else 'ese archivo'
+    raise ValueError(f'Link no soportado: el generador no sabe leer {sitio}. Solo funciona con ZonaProp, MercadoLibre, '
+                     'Argenprop, Century 21, Propio y Roomix. Para este, cargala con "Manual" (o pedí que se agregue el portal).')
 
 
 _UA = {'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
@@ -1872,6 +1873,11 @@ def extraer():
             datos['desc_original'] = original
         datos['portal'] = portal
         return jsonify(datos)
+    except requests.RequestException as e:   # portal soportado, pero no se pudo abrir la página
+        codigo = getattr(e.response, 'status_code', None)
+        return jsonify({'error': f'El portal es soportado, pero no pude abrir la página'
+                                 + (f' (respondió {codigo}: probablemente bloqueó al generador)' if codigo else ' (¿sin internet o el portal bloqueó?)')
+                                 + '. Abrila en el navegador, guardala con Cmd+S y pegá acá la ruta del archivo.'}), 400
     except Exception as e:
         return jsonify({'error': str(e)}), 400
 
