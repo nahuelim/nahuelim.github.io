@@ -335,7 +335,7 @@ HTML = r"""<!DOCTYPE html>
           <span id="btn-extraer-loader" class="loader" style="display:none"></span>
         </button>
       </div>
-      <p class="field-hint" id="url-hint">Pegá el link de ZonaProp, MercadoLibre, Century 21, Propio o Roomix: el portal se detecta solo. Si el portal bloquea, guardá la página con Cmd+S y pegá el path del archivo.</p>
+      <p class="field-hint" id="url-hint">Pegá el link de ZonaProp, MercadoLibre, Argenprop, Century 21, Propio o Roomix: el portal se detecta solo. Si el portal bloquea, guardá la página con Cmd+S y pegá el path del archivo.</p>
     </div>
   </div>
 
@@ -545,7 +545,7 @@ async function extraerDatos() {
     const data = await resp.json();
     if (data.error) { showStatus(data.error, 'error'); return; }
     portalActual = data.portal;  // lo detecta el servidor
-    const NOMBRES = { zonaprop: 'ZonaProp', ml: 'MercadoLibre', c21: 'Century 21', propio: 'Propio', roomix: 'Roomix' };
+    const NOMBRES = { zonaprop: 'ZonaProp', ml: 'MercadoLibre', c21: 'Century 21', propio: 'Propio', roomix: 'Roomix', argenprop: 'Argenprop' };
     showStatus('✓ Datos extraídos de ' + (NOMBRES[data.portal] || data.portal) + '. Revisá y completá lo que falte.', 'success');
     mostrarFormulario(data);
   } catch(e) {
@@ -818,7 +818,7 @@ function resetTodo() {
   document.querySelectorAll('.pill').forEach(el => el.classList.remove('active'));
   document.querySelector('.pill').classList.add('active');
   document.getElementById('url-section').style.display = 'block';
-  document.getElementById('url-hint').textContent = 'Pegá el link de ZonaProp, MercadoLibre, Century 21, Propio o Roomix: el portal se detecta solo. Si el portal bloquea, guardá la página con Cmd+S y pegá el path del archivo.';
+  document.getElementById('url-hint').textContent = 'Pegá el link de ZonaProp, MercadoLibre, Argenprop, Century 21, Propio o Roomix: el portal se detecta solo. Si el portal bloquea, guardá la página con Cmd+S y pegá el path del archivo.';
 
   // Limpiar URL
   document.getElementById('url-input').value = '';
@@ -891,7 +891,8 @@ def detectar_badges(datos: dict) -> list:
     encontrados = []
     for keywords, badge, _ in BADGE_RULES:
         for kw in keywords:
-            if kw in texto:
+            if kw in texto and not re.search(r'\bno (?:es )?' + re.escape(kw), texto):   # "no es apto crédito"
+                # ponytail: si el texto dice "no es X" y "X" en otro lado, gana el "no"; editable a mano en el form
                 encontrados.append(badge)
                 break  # no duplicar si hay múltiples keywords del mismo badge
 
@@ -1311,7 +1312,7 @@ def normalizar_texto(t: str) -> str:
 
 # dominio → portal. Orden importa: una ficha de Propio puede nombrar a "Century 21" en el texto.
 _PORTALES = [('propio.com.ar', 'propio'), ('tokkobroker', 'propio'), ('roomix', 'roomix'), ('zonaprop', 'zonaprop'),
-             ('mercadolibre', 'ml'), ('century21', 'c21'), ('21online', 'c21'), ('c21arg', 'c21')]
+             ('mercadolibre', 'ml'), ('argenprop', 'argenprop'), ('century21', 'c21'), ('21online', 'c21'), ('c21arg', 'c21')]
 
 
 def detectar_portal(url_o_path: str) -> str:
@@ -1327,7 +1328,7 @@ def detectar_portal(url_o_path: str) -> str:
     for clave, portal in _PORTALES:
         if clave in texto.lower():
             return portal
-    raise ValueError('No reconozco el portal de este link. Funciona con ZonaProp, MercadoLibre, Century 21, Propio y Roomix; '
+    raise ValueError('No reconozco el portal de este link. Funciona con ZonaProp, MercadoLibre, Argenprop, Century 21, Propio y Roomix; '
                      'para otro, usá "Manual".')
 
 
@@ -1492,6 +1493,71 @@ def extraer_roomix(url_o_path: str) -> dict:
     pm = re.search(r'\nPublicado por\n([^\n]+)', txt)  # sección "Publicado por"
     datos['inmobiliaria'] = pm.group(1).strip() if pm else ''
     datos['whatsapp_publicador'] = ''  # Roomix no lo pone en la página: lo pide al tocar "Contactar"
+    datos['fecha_publicacion'] = ''
+    datos['badges'] = detectar_badges(datos)
+    return datos
+
+
+def extraer_argenprop(url_o_path: str) -> dict:
+    """argenprop.com/...--ID — ld+json (dirección, barrio) + bloque 'Etiqueta:\nvalor' + galería aparte (28 fotos)."""
+    import json as _json
+    html = _leer_html(url_o_path)
+    ld = {}
+    for m in re.findall(r'<script type="application/ld\+json"[^>]*>(.*?)</script>', html, re.S):
+        try:
+            j = _json.loads(m)
+        except ValueError:
+            continue
+        if isinstance(j, dict) and (j.get('address') or j.get('numberOfRooms')):
+            ld = j
+            break
+    soup = BeautifulSoup(html, 'html.parser')
+    titulo = soup.title.get_text() if soup.title else ''
+    txt = _texto(soup)
+    ficha = txt[txt.find('\nCaracterísticas\n'):txt.find('\nCódigo de aviso')]   # solo esta propiedad, no las similares
+    def campo(etiqueta):
+        m = re.search(r'\n' + etiqueta + r':\n([^\n]+)', ficha, re.I)
+        return m.group(1).strip() if m else ''
+    def m2(s):   # "74,50  m2" → "75": el campo del form es numérico y los otros portales dan enteros
+        m = re.search(r'\d[\d.]*(?:,\d+)?', s)
+        return str(int(float(m.group(0).replace('.', '').replace(',', '.')) + 0.5)) if m else ''
+    datos = {}
+    _tipo_operacion(titulo + ' ' + campo('Tipo de operación'), datos)
+    dire = ld.get('address') or {}
+    datos['direccion'] = (dire.get('streetAddress') or '').split(',')[0].strip()
+    datos['barrio'] = dire.get('addressRegion', '')
+    datos['precio'] = _precio(campo('Precio')) or _precio(txt)
+    datos['ambientes'] = campo('Cant. Ambientes')
+    datos['dormitorios'] = campo('Cant. Dormitorios')
+    datos['banos'] = campo('Cant. Baños')
+    datos['toilette'] = campo('Cant. Toilettes')
+    datos['sup_total'] = m2(campo('Sup. Total'))
+    datos['sup_cubierta'] = m2(campo('Sup. Cubierta'))
+    datos['disposicion'] = campo('Disposición')
+    datos['orientacion'] = {'N': 'Norte', 'S': 'Sur', 'E': 'Este', 'O': 'Oeste', 'NE': 'Noreste', 'NO': 'Noroeste',
+                            'SE': 'Sudeste', 'SO': 'Sudoeste'}.get(campo('Orientación').upper(), campo('Orientación'))
+    ant = campo('Antig[üu]edad')
+    datos['antiguedad'] = ant if ant.isdigit() else ''   # a veces publican "-2" (en construcción)
+    exp = campo('Expensas')
+    datos['expensas'] = ('$ ' + re.sub(r'[^\d.]', '', exp)) if re.search(r'\d', exp) else ''
+    dm = re.search(r'\nDescripción\n(.*?)\n(?:Comprá la casa que querés|Leer descripción completa)', txt, re.S)
+    datos['descripcion'] = (dm.group(1) if dm else ld.get('description', '')).strip()
+    # amenities sueltos (Balcón, Pileta, Gimnasio...) para los badges
+    datos['tags'] = ' '.join(l for l in ficha.split('\n') if l and not l.endswith(':') and not re.search(r'\d', l))
+    # fotos: la página trae 5; la galería completa viene de otro pedido. Tamaño completo = sin sufijo _u_*
+    idm = re.search(r'idAviso=(\d+)', html)
+    gal = html
+    if idm:
+        try:
+            gal = _leer_html(f'https://www.argenprop.com/aviso/gallerypartial?idAviso={idm.group(1)}')
+        except Exception:
+            pass   # ponytail: si falla la galería quedan las 5 fotos de la página
+    ids = re.findall(r'static-content/(\d+/[\w-]+?)(?:_u_\w+)?\.jpg', gal)
+    datos['fotos'] = [f'https://www.argenprop.com/static-content/{i}.jpg' for i in dict.fromkeys(ids)]
+    datos['video'] = ''
+    pm = re.search(r'\nContactá al anunciante\n([^\n]+)', txt)
+    datos['inmobiliaria'] = pm.group(1).strip() if pm else ''
+    datos['whatsapp_publicador'] = ''
     datos['fecha_publicacion'] = ''
     datos['badges'] = detectar_badges(datos)
     return datos
@@ -1796,6 +1862,8 @@ def extraer():
             datos = extraer_propio(url)
         elif portal == 'roomix':
             datos = extraer_roomix(url)
+        elif portal == 'argenprop':
+            datos = extraer_argenprop(url)
         else:
             datos = {}
         if datos.get('descripcion'):
