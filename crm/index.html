@@ -378,7 +378,7 @@
 
 <script>
 const VERSION = '53';
-const COMPILACION = '53.5';   // cambia con cada ajuste de la app (sin cambiar Code.gs): se ve en Ajustes                               // tiene que coincidir con VERSION en Code.gs
+const COMPILACION = '53.6';   // cambia con cada ajuste de la app (sin cambiar Code.gs): se ve en Ajustes                               // tiene que coincidir con VERSION en Code.gs
 const waUrl = (tel, texto) => 'https://wa.me/' + tel + (texto ? '?text=' + encodeURIComponent(texto) : '');   // abre la app de WhatsApp instalada
 const BLOQUEO_MIN = 60;                            // minutos en segundo plano antes de pedir Face ID de nuevo
 const LS = { url:'crm_url', key:'crm_key', cred:'crm_cred' };
@@ -508,8 +508,8 @@ function select(opciones, valor, etiquetas) {
   ops.forEach((o, i) => s.append(el('option', { value:o, selected: o === valor ? '' : undefined }, (etiquetas && etiquetas[i]) || o || '—')));
   return s;
 }
-// Seleccion multiple con chips. buscador: true muestra un campo para filtrar (para listas largas como barrios).
-function multi(opciones, valorStr, buscador) {
+// Seleccion multiple con chips. buscador: true muestra un campo para filtrar (para listas largas como barrios). uno: true elige uno solo (reemplaza).
+function multi(opciones, valorStr, buscador, uno) {
   const elegidos = String(valorStr || '').split(',').map(x => x.trim()).filter(Boolean);
   const todas = [...new Set([...opciones, ...elegidos])];
   const nodo = el('div', { cls:'multi' }), arriba = el('div', { cls:'elegidos' }), abajo = el('div', { cls:'opciones' });
@@ -526,7 +526,7 @@ function multi(opciones, valorStr, buscador) {
     if (buscador && !q) abajo.replaceChildren(el('span', { cls:'vacio' }, elegidos.length ? '' : 'Escribí para buscar barrios.'));
   };
   let primero = null;
-  const elegir = o => { elegidos.push(o); if (filtro) { filtro.value = ''; filtro.focus(); } pintar(); };
+  const elegir = o => { if (uno) elegidos.length = 0; elegidos.push(o); if (filtro) { filtro.value = ''; filtro.focus(); } pintar(); };
   if (filtro) {
     filtro.addEventListener('input', pintar);
     filtro.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); if (filtro.value.trim() && primero) elegir(primero); } });   // Enter elige el primero
@@ -550,7 +550,7 @@ function formulario(d, campos, listas, anchos) {
     const sel = ops => { const s = select(ops, v); return { nodo:s, valor:() => s.value }; };
     if (k === 'BUSCA TIPO' || k === 'VENDE TIPO') { const m = multi(TIPOS, v); return { nodo:m, valor:m.valor }; }
     if (k === 'BUSCA BARRIOS') { const m = multi(listas.barrios || [], v, true); return { nodo:m, valor:m.valor, ancho:true }; }
-    if (k === 'VENDE BARRIO') return sel(['', ...(listas.barrios || [])]);
+    if (k === 'VENDE BARRIO') { const m = multi(listas.barrios || [], v, true, true); return { nodo:m, valor:m.valor, ancho:true }; }   // uno solo: el match y las placas comparan un barrio
     if (/AMB/.test(k)) {                                                   // en el iPhone se ve como rueda
       const s = select(AMBS, v === '5' ? '5+' : v, AMBS_TXT);
       if (k === 'BUSCA AMB MAX') ambMax = s;
@@ -1849,6 +1849,7 @@ async function abrir(id, seg, ya) {
   const segVenta = () => {
     const etapa = select(ETAPA_VENTA, d['ETAPA VENTA'] === 'CAPTADA' ? 'EN VENTA' : d['ETAPA VENTA'], ETAPA_VENTA_TXT);
     const f = formulario(d, CAMPOS_VENTA, listas, ['VENDE BARRIO','VENDE DIRECCION','VENDE PRECIO USD','VENDE PUBLICACION']);
+    const notaV = el('textarea', { placeholder:'Ej.: quiere vender antes de marzo. Queda en el historial como nota.', autocapitalize:'sentences', style:'min-height:60px' });
     // La tarjeta de seguimiento (inmobiliaria, link, desde cuándo, captura) aparece apenas elegís la etapa, sin guardar antes
     const seg = tarjetaSeguimiento();
     const verSeg = () => { seg.nodo.style.display = VENTA_SEGUIMIENTO.includes(etapa.value) ? '' : 'none'; };
@@ -1856,11 +1857,11 @@ async function abrir(id, seg, ya) {
     pend = () => {
       const campos = Object.assign(f.cambios(), VENTA_SEGUIMIENTO.includes(etapa.value) ? seg.cambios() : {});
       if (etapa.value !== (d['ETAPA VENTA'] || '') && !campos['ETAPA VENTA']) campos['ETAPA VENTA'] = etapa.value;
-      return { campos };
+      return { campos, nota: notaV.value.trim() };
     };
     return [
       el('div', { cls:'card' }, el('h3', {}, 'Etapa de venta'), etapa),
-      el('div', { cls:'card' }, el('h3', {}, 'Qué vende'), f.nodo),
+      el('div', { cls:'card' }, el('h3', {}, 'Qué vende'), f.nodo, el('label', { style:'margin-top:10px' }, 'Nota'), notaV),
       seg.nodo,
       tarjetaYaNoVende(),
       el('div', { cls:'card' }, el('h3', {}, 'Compradores que matchean (' + mVenta.length + ')'), mVenta.length ? mVenta.map(filaMatch) : el('div', { cls:'vacio' }, 'Sin compradores que matcheen.')),
