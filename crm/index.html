@@ -377,8 +377,8 @@
 <div id="cargando">Cargando</div>
 
 <script>
-const VERSION = '53';
-const COMPILACION = '53.9';   // cambia con cada ajuste de la app (sin cambiar Code.gs): se ve en Ajustes                               // tiene que coincidir con VERSION en Code.gs
+const VERSION = '54';
+const COMPILACION = '54.0';   // cambia con cada ajuste de la app (sin cambiar Code.gs): se ve en Ajustes                               // tiene que coincidir con VERSION en Code.gs
 const waUrl = (tel, texto) => 'https://wa.me/' + tel + (texto ? '?text=' + encodeURIComponent(texto) : '');   // abre la app de WhatsApp instalada
 const BLOQUEO_MIN = 60;                            // minutos en segundo plano antes de pedir Face ID de nuevo
 const LS = { url:'crm_url', key:'crm_key', cred:'crm_cred' };
@@ -409,7 +409,7 @@ const ETAPA_VENTA_TXT = ['—','Captar','Prelisting','ACM','No captada','Con otr
 const VENTA_SEGUIMIENTO = ['NO CAPTADA','CON OTRA INMO'];
 const CAMPOS_SEG_VENDEDOR = ['FECHA PRELISTING','OTRA INMO','OTRA INMO LINK','OTRA INMO DESDE','FIN AUTORIZACION'];
 const CATEGORIAS = ['Primer contacto','Responde','Calificar','Opciones y visitas','Cadencia sin respuesta','Vendedores','Reactivar y fechas','Relación'];
-const MOTIVOS = ['NO BUSCA AHORA','COMPRO CON OTRO','VENDIO CON OTRO','ALQUILER','NUMERO INVALIDO','NO INTERESADO','BARRILETE','COLEGA','OTRO AGENTE C21','BLOQUEADO','OTRO'];
+const MOTIVOS = ['COMPRO CON OTRO','VENDIO CON OTRO','ALQUILER','NUMERO INVALIDO','NO INTERESADO','BARRILETE','COLEGA','OTRO AGENTE C21','BLOQUEADO','OTRO'];
 const FUENTES = ['C21','Instagram','Facebook','TikTok','Portal','Referido','Conocido','Amigo','Colega','Otro'];
 const TIPOS = ['Departamento','PH','Casa'];
 const AMBS = ['','1','2','3','4','5+'], AMBS_TXT = ['—','1','2','3','4','5 o más'];
@@ -467,7 +467,7 @@ function toast(m, error) {
 }
 const cfg = () => ({ url: localStorage.getItem(LS.url), key: localStorage.getItem(LS.key) });
 let pendientes = 0;
-const SOLO_LEE = ['api_hoy', 'api_ficha', 'api_buscar', 'api_estadisticas'];
+const SOLO_LEE = ['api_hoy', 'api_ficha', 'api_buscar', 'api_estadisticas', 'api_fuera'];
 // Tiempos: cuánto tarda cada pedido (ida y vuelta). Los últimos 60 quedan en este dispositivo; el promedio se ve en Ajustes.
 function anotarTiempo(fn, ms) {
   try { const xs = JSON.parse(localStorage.getItem('crm_tiempos') || '[]'); xs.push([fn, ms]); localStorage.setItem('crm_tiempos', JSON.stringify(xs.slice(-60))); } catch (e) {}
@@ -1004,6 +1004,25 @@ function filaPlanilla(x, parte) {
     el('span', {}, frio ? el('small', { cls:'rojo' }, 'hace ' + x.diasSin + ' días') : '', x.ultimo ? el('small', {}, el('b',{ style:'display:inline;font-size:12px' }, ultFecha), x.nota ? ' · ' + x.nota : ultTipo.length ? ' · ' + ultTipo.join(' · ') : '') : el('small', {}, 'sin contactos')),
     el('span', { cls:'px' + (!vf || vf < hoyISO ? ' rojo' : vf === hoyISO ? ' hoy' : '') }, px, el('small', {}, !vf ? 'tocá para ponerlo' : accion)));
 }
+// Cartera → "Archivados y pausados": plegado; se pide al servidor recién cuando lo abrís (para revisarlo cuando quieras)
+function seccionFuera() {
+  const cuerpo = el('div');
+  const d = el('details', { cls:'card', style:'margin-top:18px' }, el('summary', { style:'cursor:pointer' }, el('h3', { style:'display:inline' }, 'Archivados y pausados')), cuerpo);
+  d.addEventListener('toggle', async () => {
+    if (!d.open) return;
+    cuerpo.replaceChildren(el('div', { cls:'vacio' }, 'Cargando…'));
+    try {
+      const r = await api('api_fuera');
+      const bloque = (titulo, xs, dato) => [el('div', { cls:'gh', style:'margin-top:10px' }, titulo + ' (' + xs.length + ')'),
+        ...(xs.length ? xs.map(x => filaCartera(Object.assign({}, x, { vuelve: '' }), null, el('div', { cls:'dato' }, dato(x)))) : [el('div', { cls:'vacio' }, 'Nadie.')])];
+      cuerpo.replaceChildren(
+        ...bloque('Pausados: vuelven solos a Hoy', r.pausados, x => 'Vuelve el ' + x.vuelve.slice(0, 5) + (x.para && x.para !== 'retomar' ? ' · ' + x.para : '')),
+        ...bloque('Archivados: no vuelven solos', r.archivados, x => (x.motivo || 'Sin motivo') + (x.desde ? ' · desde ' + x.desde.slice(0, 5) : '')),
+        el('div', { cls:'actual', style:'margin-top:8px' }, 'Para que alguien vuelva a la Cartera: abrilo → solapa Contacto → "Volver a la Cartera".'));
+    } catch (e) { cuerpo.replaceChildren(el('div', { cls:'vacio' }, 'No se pudo cargar. Cerralo y abrilo de nuevo.')); }
+  });
+  return d;
+}
 function verBuscar() {
   tabs('tBuscar');
   const l = document.getElementById('lista');
@@ -1028,7 +1047,7 @@ function verBuscar() {
   };
   const chips = el('div', { cls:'grid4' });
   l.replaceChildren(caja, po, el('div', { cls:'fila', style:'align-items:center;justify-content:space-between;margin:2px 2px 8px' }, el('h2', { style:'margin:0' }, 'Cartera'),
-    el('button', { cls:'btn sec', style:'flex:none;min-height:36px;padding:6px 14px;font-size:13px', onclick: () => datos && verBusquedas(datos) }, 'Búsquedas')), chips, res);
+    el('button', { cls:'btn sec', style:'flex:none;min-height:36px;padding:6px 14px;font-size:13px', onclick: () => datos && verBusquedas(datos) }, 'Búsquedas')), chips, res, seccionFuera());
   pintar();
   const cargar = () => api('api_cartera').then(g => {
     if (!document.getElementById('tBuscar').classList.contains('on')) return;
@@ -1752,18 +1771,43 @@ async function abrir(id, seg, ya) {
       tarjetaArchivar()
     ];
   };
-  // Archivar, desde Contacto: si escribiste Qué pasó, lo guarda primero (sin pedir próximo paso: deja de tener sentido) y después archiva
+  // Pausar / Archivar / Volver a Cartera, desde Contacto. Si escribiste Qué pasó, lo guarda primero (sin pedir próximo paso: deja de tener sentido).
+  const guardarLoEscrito = async () => { const x = juntar(); if (x.accion || Object.keys(x.campos || {}).length) await api('api_lote', id, x.campos || {}, '', null, x.accion || null); };
+  const nombreCorto = String(d.NOMBRE).split(' - ')[0];
   const tarjetaArchivar = () => {
+    const pausado = d.ESTADO === 'EN PAUSA', archivado = d.ESTADO === 'DESCARTADO';
+    const volver = pausado || archivado ? el('div', { cls:'card' }, el('h3', {}, archivado ? 'Archivado' : 'Pausado'),
+      el('div', { cls:'actual', style:'margin-bottom:8px' }, archivado ? 'Motivo: ' + (d['MOTIVO DESCARTE'] || 'sin motivo') + '. No vuelve solo.'
+        : 'Vuelve a Hoy el ' + (d['PROX CONTACTO'] || '—') + (String(d['PROX ACCION'] || '').startsWith('Pausa: ') ? ' (' + d['PROX ACCION'].slice(7) + ')' : '') + '.'),
+      el('button', { cls:'btn pri ancho', onclick: async () => {
+        await guardarLoEscrito();
+        const nueva = await api('api_lote', id, {}, '', null, ['REACTIVAR', '', '']);
+        pend = null; toast(nombreCorto + ' volvió a la Cartera'); refrescar(); reabrir(nueva);
+      }}, 'Volver a la Cartera')) : '';
+    // Pausar: elegís el día; por defecto ~2 meses (45 días hábiles)
+    const def = new Date(); def.setDate(def.getDate() + 63);
+    const man = new Date(); man.setDate(man.getDate() + 1);
+    const dia = el('input', { type:'date', value: isoLocal(def), min: isoLocal(man) });
+    const para = el('input', { placeholder:'Para qué (opcional). Ej.: preguntarle si ya vendió', autocapitalize:'sentences' });
+    const pausar = el('details', { cls:'card' }, el('summary', { style:'cursor:pointer' }, el('h3', { style:'display:inline' }, pausado ? 'Cambiar la fecha de la pausa' : 'Pausar')),
+      el('div', { cls:'actual', style:'margin:8px 0' }, 'Sale de Cartera y de Hoy. Ese día vuelve a aparecer en Hoy para recontactarlo.'),
+      el('div', { cls:'grid2' }, dia, para),
+      el('button', { cls:'btn ancho', style:'margin-top:8px', onclick: async () => {
+        if (!dia.value || dia.value <= isoLocal(new Date())) return toast('Elegí un día a partir de mañana', true);
+        await guardarLoEscrito();
+        const nueva = await api('api_lote', id, {}, '', null, ['PAUSAR', dia.value, para.value.trim()]);
+        pend = null; toast('Pausado hasta el ' + dia.value.split('-').reverse().join('/')); refrescar(); reabrir(nueva);
+      }}, 'Pausar'));
     const motivo = select(MOTIVOS, MOTIVOS[0]);
-    return el('details', { cls:'card' }, el('summary', { style:'cursor:pointer' }, el('h3', { style:'display:inline;color:var(--alerta)' }, 'Archivar')),
+    const archivar = archivado ? '' : el('details', { cls:'card' }, el('summary', { style:'cursor:pointer' }, el('h3', { style:'display:inline;color:var(--alerta)' }, 'Archivar')),
       el('div', { cls:'grid2', style:'margin-top:8px' }, motivo, el('button', { cls:'btn peligro', onclick: async () => {
-        if (!confirm('¿Archivar a ' + String(d.NOMBRE).split(' - ')[0] + '? Motivo: ' + motivo.value)) return;
-        const x = juntar();
-        if (x.accion || Object.keys(x.campos || {}).length) await api('api_lote', id, x.campos || {}, '', null, x.accion || null);
+        if (!confirm('¿Archivar a ' + nombreCorto + '? Motivo: ' + motivo.value)) return;
+        await guardarLoEscrito();
         const nueva = await api('api_lote', id, {}, '', null, ['DESCARTAR', motivo.value, '']);
         pend = null; toast('Archivado'); refrescar(); reabrir(nueva);
       }}, 'Archivar')),
-      el('div', { cls:'actual', style:'margin-top:8px' }, '"No busca ahora": vuelve a aparecer en 45 días hábiles. Cualquier otro motivo: no vuelve.'));
+      el('div', { cls:'actual', style:'margin-top:8px' }, 'No vuelve solo. Queda en Cartera → "Archivados y pausados", abajo de todo, para revisarlo cuando quieras.'));
+    return [volver, pausar, archivar];
   };
 
   // ── BUSQUEDA (compra)
@@ -1938,7 +1982,7 @@ async function abrir(id, seg, ya) {
       el('div', { cls:'card' }, el('h3', {}, 'Datos de contacto'), con.nodo,
         el('div', { cls:'actual', style:'margin-top:10px' }, 'El nombre en tu agenda (y en WhatsApp) se actualiza solo al guardar el nombre, la búsqueda o la venta. ',
           el('a', { href:'#', style:'color:var(--verde-profundo);font-weight:600', onclick: async e => { e.preventDefault(); toast('Contactos de Google: ' + await api('api_contactoGoogle', id)); } }, 'Forzar ahora'))),
-      el('div', { cls:'actual', style:'margin:0 2px' }, 'Archivar está en la solapa Contacto, abajo de todo.')
+      el('div', { cls:'actual', style:'margin:0 2px' }, 'Pausar y Archivar están en la solapa Contacto, abajo de todo.')
     ];
   };
 
@@ -2016,7 +2060,7 @@ function dondeEsta(d, id) {
   const etapa = d['ETAPA VENTA'] || '';
   const x = { nuevo: d.ESTADO === 'NUEVO', comprador: !!(d['BUSCA TIPO'] || d['BUSCA BARRIOS']), etapaC: d['ETAPA COMPRA'] || '', etapa,
     vendedor: !!(d['VENDE TIPO'] || (etapa && etapa !== 'VENDIDA') || ['VENTA','PARTE DE PAGO'].includes(d['BUSCA FORMA DE PAGO']) || ['VENDEDOR','AMBOS'].includes(d.ROL)) };
-  const fuera = { 'EN PAUSA':'no (en pausa)', DESCARTADO:'no (archivado)' }[d.ESTADO] || (d.ESTADO === 'CLIENTE' && (!etapa || etapa === 'VENDIDA') ? 'no (cliente)' : '');
+  const fuera = { 'EN PAUSA':'no (pausado' + (prox ? ' hasta el ' + prox.slice(0, 5) : '') + ')', DESCARTADO:'no (archivado)' }[d.ESTADO] || (d.ESTADO === 'CLIENTE' && (!etapa || etapa === 'VENDIDA') ? 'no (cliente)' : '');
   const cartera = fuera || GRUPOS_CARTERA.filter(g => g[1](x)).map(g => g[0]).join(' y ') || (d.ESTADO === 'NUEVO' || !x.comprador ? 'no (lead: está en Hoy → Leads)' : 'no');
   return el('div', { cls:'donde' }, 'Hoy: ', el('b', {}, enHoy), ' · Cartera: ', el('b', {}, cartera));
 }
