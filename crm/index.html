@@ -378,7 +378,7 @@
 
 <script>
 const VERSION = '53';
-const COMPILACION = '53.6';   // cambia con cada ajuste de la app (sin cambiar Code.gs): se ve en Ajustes                               // tiene que coincidir con VERSION en Code.gs
+const COMPILACION = '53.7';   // cambia con cada ajuste de la app (sin cambiar Code.gs): se ve en Ajustes                               // tiene que coincidir con VERSION en Code.gs
 const waUrl = (tel, texto) => 'https://wa.me/' + tel + (texto ? '?text=' + encodeURIComponent(texto) : '');   // abre la app de WhatsApp instalada
 const BLOQUEO_MIN = 60;                            // minutos en segundo plano antes de pedir Face ID de nuevo
 const LS = { url:'crm_url', key:'crm_key', cred:'crm_cred' };
@@ -481,7 +481,8 @@ async function api(fn, ...args) {
     const soloLee = SOLO_LEE.includes(fn);
     let res;
     for (let i = 0; ; i++) {
-      try { res = await fetch(url, { method:'POST', headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body: JSON.stringify({ fn, args, k: key }) }); break; }
+      // ponytail: tope de 90 s; Apps Script rara vez pasa de 30. Si se corta, cuenta como "sin conexión" (y para lo que guarda: revisá el Historial)
+      try { res = await fetch(url, { method:'POST', signal: AbortSignal.timeout(90000), headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body: JSON.stringify({ fn, args, k: key }) }); break; }
       catch (e) {
         if (!soloLee || i >= 2) { e.red = true; throw e; }
         await new Promise(ok => setTimeout(ok, 1500));
@@ -1432,7 +1433,8 @@ async function abrir(id, seg, ya) {
     pend = null; toast('Guardado'); reabrir(nueva);
   };
   // Después de guardar se vuelve a dibujar la ficha, pero solo si seguís en ella (si la cerraste, no se reabre)
-  const reabrir = ya => { if (document.getElementById('ficha').classList.contains('abierta') && sessionStorage.getItem('crm_vista') === String(id)) abrir(id, undefined, ya && ya.datos ? ya : undefined); };
+  const reabrir = ya => { try { if ((JSON.parse(localStorage.getItem('crm_borrador') || 'null') || {}).id == id) localStorage.removeItem('crm_borrador'); } catch (e) {}   // ya se guardó: el borrador quedó viejo
+    if (document.getElementById('ficha').classList.contains('abierta') && sessionStorage.getItem('crm_vista') === String(id)) abrir(id, undefined, ya && ya.datos ? ya : undefined); };
   // Un solo Guardar para toda la ficha: cada solapa declara qué tiene pendiente (pends) y se manda todo junto en un viaje.
   // Las solapas se dibujan una vez y quedan en memoria: pasar de una a otra no pierde lo que editaste.
   let pend = null;
@@ -1830,7 +1832,11 @@ async function abrir(id, seg, ya) {
         if (sueltasV.some(x => !x.direccion)) return toast('Cargá la dirección de cada opción suelta: el link puede dejar de existir', true);
         const items = [...marcados].map(m => ({ direccion: m.direccion || m.texto, link: m.link || '' })).concat(sueltasV);
         if (!items.length) return toast('Marcá o cargá al menos una opción', true);
-        await api('api_opciones', id, items); toast('Registrado: le mandaste ' + items.length + (items.length === 1 ? ' opción' : ' opciones')); reabrir(); refrescar();
+        await api('api_opciones', id, items);
+        const ok = 'Registrado: le mandaste ' + items.length + (items.length === 1 ? ' opción' : ' opciones');
+        refrescar();
+        if (fichaSucia()) return toast(ok + '. Falta guardar lo que escribiste en la ficha', true);   // redibujar borraría lo escrito
+        toast(ok); reabrir();
       }}, 'Le mandé estas opciones'),
       el('label', { style:'margin-top:14px' }, '¿No le gustó lo que le mandaste?'),
       el('div', { cls:'grid2' }, motivo, el('button', { cls:'btn', onclick: () => accion('NO_GUSTO', motivo.value) }, 'No le gustó')));
