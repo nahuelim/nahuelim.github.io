@@ -37,7 +37,7 @@
   body { background:var(--tinta); }
   main { background:var(--crema); box-shadow:0 0 0 100vmax var(--crema); clip-path:inset(0 -100vmax); min-height:calc(100vh - 60px); }
   .tope-ios { position:fixed; top:0; left:0; right:0; height:env(safe-area-inset-top, 0px); background:var(--tinta); z-index:60; pointer-events:none; }
-  .top { position:relative; z-index:50; background:var(--tinta); color:var(--crema); padding:calc(var(--top) + 6px) 16px 6px; display:flex; align-items:center; gap:12px; }
+  .top { position:sticky; top:0; z-index:50; background:var(--tinta); color:var(--crema); padding:calc(var(--top) + 6px) 16px 6px; display:flex; align-items:center; gap:12px; }
   .top img { height:26px; display:block; }
   .calif { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:8px 12px; }
   .calif small { display:block; font-size:12px; color:var(--tinta-suave); }
@@ -170,7 +170,7 @@
   .t .acc .btn { flex:1; min-height:48px; font-weight:600; font-size:15px; }
   .btn.ico, .t .acc .btn.ico, .fila > .btn.ico { flex:0 0 52px; padding:0; }
   /* Buscador general */
-  .busca-g { position:sticky; top:0; z-index:45; background:var(--tinta); padding:0 12px 10px; }
+  .busca-g { position:sticky; top:calc(var(--top) + 56px); z-index:45; background:var(--tinta); padding:0 12px 10px; }
   .busca-g > input, .busca-g > #resBusca { max-width:720px; margin:0 auto; }
   .busca-g input { width:100%; display:block; border:0; border-radius:12px; padding:10px 14px; font-size:16px; background:var(--crema); }
   #resBusca { display:none; position:absolute; left:0; right:0; margin:0 auto; top:100%; max-height:75vh; overflow:auto; background:var(--crema); box-shadow:0 12px 30px rgba(20,35,29,.25); padding:6px 12px 14px; }
@@ -378,7 +378,7 @@
 
 <script>
 const VERSION = '54';
-const COMPILACION = '54.2';   // cambia con cada ajuste de la app (sin cambiar Code.gs): se ve en Ajustes                               // tiene que coincidir con VERSION en Code.gs
+const COMPILACION = '54.3';   // cambia con cada ajuste de la app (sin cambiar Code.gs): se ve en Ajustes                               // tiene que coincidir con VERSION en Code.gs
 const waUrl = (tel, texto) => 'https://wa.me/' + tel + (texto ? '?text=' + encodeURIComponent(texto) : '');   // abre la app de WhatsApp instalada
 const BLOQUEO_MIN = 60;                            // minutos en segundo plano antes de pedir Face ID de nuevo
 const LS = { url:'crm_url', key:'crm_key', cred:'crm_cred' };
