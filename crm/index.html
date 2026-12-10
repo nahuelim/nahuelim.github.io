@@ -378,7 +378,7 @@
 
 <script>
 const VERSION = '53';
-const COMPILACION = '53.8';   // cambia con cada ajuste de la app (sin cambiar Code.gs): se ve en Ajustes                               // tiene que coincidir con VERSION en Code.gs
+const COMPILACION = '53.9';   // cambia con cada ajuste de la app (sin cambiar Code.gs): se ve en Ajustes                               // tiene que coincidir con VERSION en Code.gs
 const waUrl = (tel, texto) => 'https://wa.me/' + tel + (texto ? '?text=' + encodeURIComponent(texto) : '');   // abre la app de WhatsApp instalada
 const BLOQUEO_MIN = 60;                            // minutos en segundo plano antes de pedir Face ID de nuevo
 const LS = { url:'crm_url', key:'crm_key', cred:'crm_cred' };
@@ -481,9 +481,9 @@ async function api(fn, ...args) {
     const soloLee = SOLO_LEE.includes(fn);
     let res;
     for (let i = 0; ; i++) {
-      // Tope: a veces la respuesta de Google no llega nunca (la conexión queda colgada, sobre todo al volver de otra pestaña o del reposo).
-      // Lo que solo lee corta a los 25 s y se reintenta (Hoy tarda 2 a 5 s); lo que guarda espera hasta 90 s y no se reintenta.
-      try { res = await fetch(url, { method:'POST', signal: AbortSignal.timeout(soloLee ? 25000 : 90000), headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body: JSON.stringify({ fn, args, k: key }) }); break; }
+      // ponytail: tope de 120 s para que una respuesta colgada no deje la barra para siempre. Hoy tarda ~35 s en la compu:
+      // un tope más corto lo cortaría siempre. Si Hoy se hace rápido, bajar el tope de las lecturas.
+      try { res = await fetch(url, { method:'POST', signal: AbortSignal.timeout(120000), headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body: JSON.stringify({ fn, args, k: key }) }); break; }
       catch (e) {
         if (!soloLee || i >= 2) { e.red = true; throw e; }
         await new Promise(ok => setTimeout(ok, 1500));
