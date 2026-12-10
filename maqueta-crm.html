@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Maqueta CRM · propuesta</title>
+<style>
+:root{--crema:#F7F4EC;--blanco:#fff;--verde-claro:#E3EEE9;--linea:#DDD6C6;--tinta:#14231D;--suave:#434C47;--verde:#006A4E;--dorado:#BEAF87;--alerta:#7A1F14;--alerta-f:#F6E3E0}
+*{box-sizing:border-box}body{margin:0;background:#2a3a33;font:15px/1.4 Inter,-apple-system,system-ui,sans-serif;color:var(--tinta);padding:24px}
+h1{color:var(--crema);font-size:20px;margin:0 0 4px}.sub{color:var(--dorado);margin:0 0 20px;font-size:14px}
+.pantallas{display:flex;gap:28px;flex-wrap:wrap;align-items:flex-start}
+.tel{width:375px;height:760px;background:var(--crema);border-radius:36px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 20px 50px rgba(0,0,0,.4);border:8px solid #0b1410}
+.cap{color:var(--crema);font-size:13px;margin:0 0 8px;max-width:375px}
+.cap b{color:var(--dorado)}
+.top{background:var(--tinta);color:var(--crema);padding:14px 16px 8px;display:flex;align-items:center;gap:10px}
+.top .logo{font-weight:700;letter-spacing:.02em}.top .f{margin-left:auto;color:var(--dorado);font-size:12px}
+.busca{background:var(--tinta);padding:0 12px 10px}.busca div{background:var(--crema);border-radius:12px;padding:9px 12px;color:#8a877e;font-size:14px}
+.body{flex:1;overflow-y:auto;padding:12px}
+.tabs{background:var(--tinta);display:flex;padding:8px 0 14px}.tabs div{flex:1;text-align:center;color:var(--crema);font-size:12px}.tabs .on{color:var(--dorado);font-weight:700}
+.tabs i{display:block;font-style:normal;font-size:18px}
+.pulso{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:12px}
+.pulso div{background:var(--blanco);border:1px solid var(--linea);border-radius:12px;padding:7px 4px;text-align:center;font-size:11px;color:var(--suave)}
+.pulso b{display:block;font-size:20px;color:var(--tinta)}.pulso .r b{color:var(--alerta)}
+.sep{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--suave);margin:14px 2px 6px;display:flex;justify-content:space-between}
+.item{background:var(--blanco);border:1px solid var(--linea);border-radius:14px;padding:10px 12px;margin-bottom:8px}
+.item .n{font-weight:600}.item .t{font-size:13px;color:var(--suave)}.item .bt{display:flex;gap:6px;margin-top:8px}
+.btn{flex:1;border-radius:10px;padding:7px;text-align:center;font-size:13px;font-weight:600;background:var(--verde);color:#fff}.btn.s{background:var(--verde-claro);color:var(--verde)}
+.tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:999px;background:var(--alerta-f);color:var(--alerta);font-weight:600;margin-left:4px}
+.tag.v{background:var(--verde-claro);color:var(--verde)}
+details{background:var(--blanco);border:1px solid var(--linea);border-radius:14px;margin-bottom:8px}
+summary{padding:10px 12px;font-weight:600;cursor:pointer;list-style:none;display:flex;justify-content:space-between}summary::-webkit-details-marker{display:none}
+summary small{color:var(--suave);font-weight:400}
+details .fila{padding:8px 12px;border-top:1px solid var(--linea);font-size:13px;display:flex;justify-content:space-between}
+details .fila span{color:var(--suave)}
+.dia{font-size:12px;font-weight:700;color:var(--verde);padding:8px 12px 2px;border-top:1px solid var(--linea)}
+.chips{display:flex;gap:6px;margin-bottom:10px;overflow-x:auto}.chips div{border:1px solid var(--linea);background:var(--blanco);border-radius:999px;padding:5px 11px;font-size:13px;white-space:nowrap}.chips .on{background:var(--verde);color:#fff;border-color:var(--verde)}
+.fh{background:var(--tinta);color:var(--crema);padding:14px 16px 0}.fh .x{display:flex;justify-content:space-between;align-items:center}.fh .nm{font-size:18px;font-weight:700}.fh .mas{font-size:22px;color:var(--dorado)}
+.seg{display:flex;gap:14px;padding:12px 0 8px;font-size:13px;color:var(--dorado)}.seg .on{color:var(--crema);border-bottom:2px solid var(--dorado);padding-bottom:4px}
+.pop{position:relative;margin:-4px 12px 10px auto;width:210px;background:var(--blanco);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.2);font-size:14px}
+.pop div{padding:10px 14px;border-bottom:1px solid var(--linea)}.pop div:last-child{border:0;color:var(--alerta)}
+label{font-size:12px;color:var(--suave);display:block;margin:8px 0 4px}
+.campo{background:var(--blanco);border:1px solid var(--linea);border-radius:10px;padding:8px 10px;font-size:13px;color:#8a877e}
+.ch2{display:flex;gap:5px;flex-wrap:wrap}.ch2 div{border:1px solid var(--linea);border-radius:999px;padding:4px 9px;font-size:12px;background:var(--blanco)}.ch2 .on{background:var(--tinta);color:var(--crema)}
+.nota{background:#fffbe9;border:1px dashed var(--dorado);border-radius:10px;padding:8px 10px;font-size:12px;color:var(--suave);margin-top:8px}
+.leyenda{color:var(--crema);max-width:1200px;margin-top:26px;font-size:14px}.leyenda li{margin-bottom:6px}
+</style></head><body>
+<h1>Maqueta: propuesta de flujo</h1>
+<p class="sub">Datos inventados. Solo para discutir: no es la app real.</p>
+<div class="pantallas">
+
+<div><p class="cap"><b>1 · Hoy = agenda.</b> Arriba, el pantallazo (4 números que se tocan). Después solo lo que se hace hoy. Lo de la semana, plegado.</p>
+<div class="tel">
+ <div class="top"><span class="logo">NL</span><span class="f">Jueves 10/12</span><span>☰</span></div>
+ <div class="busca"><div>Buscar personas, propiedades o notas</div></div>
+ <div class="body">
+  <div class="pulso"><div class="r"><b>3</b>atrasados</div><div><b>7</b>hoy</div><div><b>18</b>en juego</div><div><b>2</b>para ordenar</div></div>
+  <div class="sep">Para hoy <span>atrasado primero</span></div>
+  <div class="item"><div class="n">Laura G. <span class="tag">hace 2 días</span></div><div class="t">Mandarle el ACM corregido · Depto 3 amb Belgrano</div><div class="bt"><div class="btn">Llamar</div><div class="btn s">Abrir</div></div></div>
+  <div class="item"><div class="n">Martín R. <span class="tag v">opciones</span></div><div class="t">Ya sabés qué busca y no le mandaste opciones · PH 3 amb, cash</div><div class="bt"><div class="btn">Ver 4 matches</div><div class="btn s">Abrir</div></div></div>
+  <div class="item"><div class="n">Sofía P.</div><div class="t">Lead de Zonaprop · llamar (2.º intento)</div><div class="bt"><div class="btn">Llamar</div><div class="btn s">No contestó</div></div></div>
+  <details><summary>Para ordenar <small>2 notas del atajo</small></summary></details>
+  <details><summary>Próximos 7 días <small>9 pasos · 2 eventos</small></summary>
+   <div class="dia">Viernes 11</div><div class="fila">Carlos M. <span>visita 11:00</span></div>
+   <div class="dia">Lunes 14</div><div class="fila">Ana B. <span>preguntar si vendió</span></div><div class="fila">Prelisting Cabildo <span>evento 16:00</span></div>
+  </details>
+  <div class="sep">Cuando tengas tiempo</div>
+  <details><summary>Relación y revivir <small>5</small></summary></details>
+ </div>
+ <div class="tabs"><div><i>▦</i>Cartera</div><div class="on"><i>◷</i>Hoy</div><div><i>⊕</i>Nuevo</div></div>
+</div></div>
+
+<div><p class="cap"><b>2 · Cartera = inventario, en 3 capas.</b> Arriba "En juego". "Más adelante" se calcula solo (paso dentro de más de 7 días o frío sin paso) y queda plegado: está, pero no grita.</p>
+<div class="tel">
+ <div class="top"><span class="logo">NL</span><span class="f">Jueves 10/12</span><span>☰</span></div>
+ <div class="busca"><div>Buscar personas, propiedades o notas</div></div>
+ <div class="body">
+  <div class="chips"><div class="on">Todos 31</div><div>Venden 12</div><div>Compran 19</div><div>Sin paso 2</div></div>
+  <div class="sep">En juego · 18 <span>esta semana</span></div>
+  <div class="item"><div class="n">Laura G. <span class="tag">hace 2 días</span></div><div class="t">Vende · ACM · próximo: hoy</div></div>
+  <div class="item"><div class="n">Martín R.</div><div class="t">Compra · buscando · lo decide el CRM</div></div>
+  <div class="item"><div class="n">Carlos M.</div><div class="t">Compra · visita · vie 11/12</div></div>
+  <div class="item"><div class="n">Ana B.</div><div class="t">Vende · captar · lun 14/12</div></div>
+  <details><summary>Más adelante · 11 <small>no te toca esta semana</small></summary>
+   <div class="fila">Jorge L. <span>frío · compra · 28/12</span></div><div class="fila">Paula S. <span>vende en marzo · 15/01</span></div><div class="fila">…9 más</div></details>
+  <details><summary>Pausados y archivados · 7 <small>vuelven solos / no vuelven</small></summary></details>
+ </div>
+ <div class="tabs"><div class="on"><i>▦</i>Cartera</div><div><i>◷</i>Hoy</div><div><i>⊕</i>Nuevo</div></div>
+</div></div>
+
+<div><p class="cap"><b>3 · Ficha más liviana.</b> Pausar, Archivar y Volver salen de abajo de todo y pasan al "⋯" del encabezado: a dos toques desde cualquier solapa.</p>
+<div class="tel">
+ <div class="fh"><div class="x"><span>← </span><span class="nm">Martín R.</span><span class="mas">⋯</span></div>
+  <div class="seg"><span class="on">Contacto</span><span>Perfil</span><span>Búsqueda</span><span>Venta</span><span>Historial</span></div></div>
+ <div class="pop"><div>⏸ Pausar hasta…</div><div>↩ Volver a la Cartera</div><div>Archivar…</div></div>
+ <div class="body" style="padding-top:0">
+  <label>Qué pasó</label><div class="ch2"><div class="on">Llamada</div><div>WhatsApp</div><div>Reunión</div><div>Visita</div></div>
+  <div class="campo" style="margin-top:6px">¿Qué se habló?</div>
+  <div class="nota">Si cargaste la búsqueda, esto y el próximo paso se completan solos (ya funciona, v54.2).</div>
+  <label>Próximo paso</label><div class="ch2"><div>Hoy</div><div>Mañana</div><div>+3</div><div>+7</div><div class="on">Lo decide el CRM</div></div>
+  <div class="btn" style="margin-top:14px;padding:11px">Guardar</div>
+ </div>
+ <div class="tabs"><div><i>▦</i>Cartera</div><div class="on"><i>◷</i>Hoy</div><div><i>⊕</i>Nuevo</div></div>
+</div></div>
+</div>
+<ul class="leyenda">
+<li><b>Pantallazo (en lugar de un dashboard):</b> cuatro números arriba de Hoy. Cada uno abre su lista. Estadísticas (menú) queda para la revisión del viernes.</li>
+<li><b>"Más adelante" no es un estado nuevo:</b> se calcula con la fecha del próximo paso y la temperatura. No hay botón ni nada que mantener a mano.</li>
+<li><b>Velocidad:</b> Hoy y Cartera se muestran al instante con lo último que se cargó, y se actualizan por detrás.</li>
+</ul>
+</body></html>
