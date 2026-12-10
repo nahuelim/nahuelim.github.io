@@ -378,7 +378,7 @@
 
 <script>
 const VERSION = '54';
-const COMPILACION = '54.1';   // cambia con cada ajuste de la app (sin cambiar Code.gs): se ve en Ajustes                               // tiene que coincidir con VERSION en Code.gs
+const COMPILACION = '54.2';   // cambia con cada ajuste de la app (sin cambiar Code.gs): se ve en Ajustes                               // tiene que coincidir con VERSION en Code.gs
 const waUrl = (tel, texto) => 'https://wa.me/' + tel + (texto ? '?text=' + encodeURIComponent(texto) : '');   // abre la app de WhatsApp instalada
 const BLOQUEO_MIN = 60;                            // minutos en segundo plano antes de pedir Face ID de nuevo
 const LS = { url:'crm_url', key:'crm_key', cred:'crm_cred' };
@@ -1466,7 +1466,7 @@ async function abrir(id, seg, ya) {
     Object.values(pends).forEach(f => { const x = f() || {};
       Object.assign(r.campos, x.campos || {});
       if (x.nota) r.nota = [r.nota, x.nota].filter(Boolean).join('\n');
-      ['proximo', 'accion', 'error', 'aviso'].forEach(k => { if (x[k] && !r[k]) r[k] = x[k]; }); });
+      ['proximo', 'accion', 'error', 'aviso', 'suelto'].forEach(k => { if (x[k] && !r[k]) r[k] = x[k]; }); });
     return r;
   };
   const conCambios = () => Object.keys(pends).filter(k => !vacio(pends[k]()));
@@ -1714,12 +1714,27 @@ async function abrir(id, seg, ya) {
       if (temp.valor() && temp.valor() !== String(d.TEMPERATURA || '').toUpperCase()) campos.TEMPERATURA = temp.valor();
       const t = tipo.valor(), habla = hablo.value.trim(), paso = proxTxt.value.trim();
       const x = { campos };
-      if (t) x.accion = ['CONTACTO', t, habla];
-      if (fecha.value || crmDecide) x.proximo = { fecha: crmDecide ? '' : fecha.value, canal: crmDecide ? '' : como.valor(), accion: crmDecide ? '' : paso, hora: crmDecide ? '' : hora.value };
+      if (habla && !t) x.suelto = habla;   // si pausás o archivás, se guarda como nota (no se pierde)
+      // Cargaste la búsqueda y en Qué pasó no escribiste nada: se completa solo. Sin próximo paso: si ya sabés tipo y forma de pago,
+      // lo decide el CRM (Hoy te lo trae mañana para mandarle opciones); si falta la forma de pago, mañana preguntársela.
+      const bq = t && pends.busqueda ? (pends.busqueda().campos || {}) : {};
+      if (t && CAMPOS_BUSQUEDA.some(k => k in bq)) {
+        const v = k => String((k in bq ? bq[k] : d[k]) || '').trim();
+        const amb = [v('BUSCA AMB MIN'), v('BUSCA AMB MAX')].filter(Boolean).filter((a, i, xs) => xs.indexOf(a) === i).join(' a ');
+        const resumen = [v('BUSCA TIPO').split(',').map(x => x.trim().length > 3 ? x.trim().toLowerCase() : x.trim()).join(', '), amb ? amb + ' amb.' : '', v('BUSCA BARRIOS'), v('BUSCA HASTA USD') ? 'hasta USD ' + Number(v('BUSCA HASTA USD')).toLocaleString('es-AR') : '', v('BUSCA FORMA DE PAGO').toLowerCase()].filter(Boolean).join(', ');
+        if (!habla) { x.habla = 'Me contó su búsqueda: ' + resumen; }
+        if (!fecha.value && !crmDecide && !paso && !hora.value) {
+          if (v('BUSCA TIPO') && v('BUSCA FORMA DE PAGO')) x.proximo = { fecha:'', canal:'', accion:'', hora:'' };   // Hoy: "Ya sabés qué busca y no le mandaste opciones"
+          else { const m = new Date(); if (m.getHours() < 4) m.setDate(m.getDate() - 1); m.setDate(m.getDate() + 1);
+            x.proximo = { fecha: isoLocal(m), canal:'', accion:'Preguntarle la forma de pago', hora:'' }; }
+        }
+      }
+      if (t) x.accion = ['CONTACTO', t, habla || x.habla || ''];
+      if (!x.proximo && (fecha.value || crmDecide)) x.proximo = { fecha: crmDecide ? '' : fecha.value, canal: crmDecide ? '' : como.valor(), accion: crmDecide ? '' : paso, hora: crmDecide ? '' : hora.value };
       if (hora.value && !fecha.value && !crmDecide) x.error = 'Elegí el día del próximo paso (la hora sola no alcanza)';
       if (habla && !t) x.error = 'Elegí qué pasó: Llamada, WhatsApp, Reunión...';
       else if (t && !x.proximo) x.error = 'Definí el próximo paso (cuándo) o elegí "Lo decide el CRM"';
-      else if (x.proximo && x.proximo.fecha && !paso) x.error = 'Escribí cuál es el próximo paso';
+      else if (x.proximo && x.proximo.fecha && !x.proximo.accion) x.error = 'Escribí cuál es el próximo paso';
       else if (paso && !x.proximo) x.error = 'Elegí cuándo es el próximo paso';
       // Un paso tuyo calla al CRM hasta esa fecha: si queda más lejos que su ritmo, avisar antes de guardar
       const tt = temp.valor() || String(d.TEMPERATURA || '').toUpperCase(), tope = RITMO_MAX[tt];
@@ -1765,7 +1780,7 @@ async function abrir(id, seg, ya) {
         el('label', { style:'margin-top:10px' }, 'Cómo'), como,
         r.jugada ? el('div', { cls:'sugerencia' }, el('b', {}, 'Sugerencia del CRM: '), r.jugada.porque, el('div', { style:'margin-top:4px' }, '→ ' + r.jugada.jugada),
           el('button', { cls:'chip', type:'button', style:'margin-top:8px', onclick: () => { proxTxt.value = r.jugada.jugada; proxTxt.focus(); } }, 'Usar esto')) : '',
-        el('div', { cls:'pregunta', style:'margin-top:6px' }, 'Si registrás algo en Qué pasó, el próximo paso es obligatorio (o "Lo decide el CRM").'),
+        el('div', { cls:'pregunta', style:'margin-top:6px' }, 'Si registrás algo en Qué pasó, el próximo paso es obligatorio (o "Lo decide el CRM"). Si cargaste la búsqueda en esta visita, Qué pasó y el próximo paso se completan solos.'),
         herramientas),
       compra ? el('details', { cls:'card' }, el('summary', { style:'cursor:pointer' }, el('h3', { style:'display:inline' }, 'Mandar opciones (' + mCompra.length + ' sin mandar)')), tarjetaOpciones(true)) : '',
       msjs.length ? el('details', { cls:'card' }, el('summary', { style:'cursor:pointer' }, el('h3', { style:'display:inline' }, 'Mensajes')), tarjetaMensaje()) : '',
@@ -1773,7 +1788,10 @@ async function abrir(id, seg, ya) {
     ];
   };
   // Pausar / Archivar / Volver a Cartera, desde Contacto. Si escribiste Qué pasó, lo guarda primero (sin pedir próximo paso: deja de tener sentido).
-  const guardarLoEscrito = async () => { const x = juntar(); if (x.accion || Object.keys(x.campos || {}).length) await api('api_lote', id, x.campos || {}, '', null, x.accion || null); };
+  // Lo escrito en "¿Qué se habló?" sin elegir el tipo, y las notas de otras solapas, quedan como nota (antes se perdían)
+  const guardarLoEscrito = async extra => { const x = juntar();
+    const nota = [x.nota, x.suelto ? 'Qué se habló: ' + x.suelto : '', extra].filter(Boolean).join('\n');
+    if (x.accion || nota || Object.keys(x.campos || {}).length) await api('api_lote', id, x.campos || {}, nota, null, x.accion || null); };
   const nombreCorto = String(d.NOMBRE).split(' - ')[0];
   const tarjetaArchivar = () => {
     const pausado = d.ESTADO === 'EN PAUSA', archivado = d.ESTADO === 'DESCARTADO';
@@ -1800,13 +1818,14 @@ async function abrir(id, seg, ya) {
         pend = null; toast('Pausado hasta el ' + dia.value.split('-').reverse().join('/')); refrescar(); reabrir(nueva);
       }}, 'Pausar'));
     const motivo = select(MOTIVOS, MOTIVOS[0]);
+    const notaA = el('input', { placeholder:'Nota (opcional). Ej.: compró con otra inmobiliaria', autocapitalize:'sentences' });
     const archivar = archivado ? '' : el('details', { cls:'card' }, el('summary', { style:'cursor:pointer' }, el('h3', { style:'display:inline;color:var(--alerta)' }, 'Archivar')),
       el('div', { cls:'grid2', style:'margin-top:8px' }, motivo, el('button', { cls:'btn peligro', onclick: async () => {
         if (!confirm('¿Archivar a ' + nombreCorto + '? Motivo: ' + motivo.value)) return;
-        await guardarLoEscrito();
+        await guardarLoEscrito(notaA.value.trim() ? 'Archivado: ' + notaA.value.trim() : '');
         const nueva = await api('api_lote', id, {}, '', null, ['DESCARTAR', motivo.value, '']);
         pend = null; toast('Archivado'); refrescar(); reabrir(nueva);
-      }}, 'Archivar')),
+      }}, 'Archivar')), el('div', { style:'margin-top:8px' }, notaA),
       el('div', { cls:'actual', style:'margin-top:8px' }, 'No vuelve solo. Queda en Hoy → "Archivados y pausados", abajo de todo, para revisarlo cuando quieras.'));
     return [volver, pausar, archivar];
   };
