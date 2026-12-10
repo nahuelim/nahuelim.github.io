@@ -378,7 +378,7 @@
 
 <script>
 const VERSION = '54';
-const COMPILACION = '54.0';   // cambia con cada ajuste de la app (sin cambiar Code.gs): se ve en Ajustes                               // tiene que coincidir con VERSION en Code.gs
+const COMPILACION = '54.1';   // cambia con cada ajuste de la app (sin cambiar Code.gs): se ve en Ajustes                               // tiene que coincidir con VERSION en Code.gs
 const waUrl = (tel, texto) => 'https://wa.me/' + tel + (texto ? '?text=' + encodeURIComponent(texto) : '');   // abre la app de WhatsApp instalada
 const BLOQUEO_MIN = 60;                            // minutos en segundo plano antes de pedir Face ID de nuevo
 const LS = { url:'crm_url', key:'crm_key', cred:'crm_cred' };
@@ -941,6 +941,7 @@ function pintarHoy(r, viejo) {
   sec('tiempo', 'Relación y revivir', 'cumpleaños, saludos y base vieja', 'Nada por ahora.', L('fechas').concat(L('fiestas'), L('relacion'), L('revivir')), x => filaEnvio(x),
     (r.fiestasPendientes || 0) > L('fiestas').length && L('fiestas').length ? el('div', { cls:'actual', style:'margin:0 2px 8px' }, 'Hasta 20 saludos de fiestas por día. El resto aparece mañana.') : '');
   if (r.sinTel) l.append(el('div', { cls:'aviso' }, r.sinTel + ' contactos activos no tienen teléfono. Buscalos y completalos.'));
+  l.append(seccionFuera());
 }
 
 // ─── Cartera: con quién estás trabajando ───
@@ -1004,7 +1005,7 @@ function filaPlanilla(x, parte) {
     el('span', {}, frio ? el('small', { cls:'rojo' }, 'hace ' + x.diasSin + ' días') : '', x.ultimo ? el('small', {}, el('b',{ style:'display:inline;font-size:12px' }, ultFecha), x.nota ? ' · ' + x.nota : ultTipo.length ? ' · ' + ultTipo.join(' · ') : '') : el('small', {}, 'sin contactos')),
     el('span', { cls:'px' + (!vf || vf < hoyISO ? ' rojo' : vf === hoyISO ? ' hoy' : '') }, px, el('small', {}, !vf ? 'tocá para ponerlo' : accion)));
 }
-// Cartera → "Archivados y pausados": plegado; se pide al servidor recién cuando lo abrís (para revisarlo cuando quieras)
+// Hoy → "Archivados y pausados": plegado; se pide al servidor recién cuando lo abrís (para revisarlo cuando quieras)
 function seccionFuera() {
   const cuerpo = el('div');
   const d = el('details', { cls:'card', style:'margin-top:18px' }, el('summary', { style:'cursor:pointer' }, el('h3', { style:'display:inline' }, 'Archivados y pausados')), cuerpo);
@@ -1047,7 +1048,7 @@ function verBuscar() {
   };
   const chips = el('div', { cls:'grid4' });
   l.replaceChildren(caja, po, el('div', { cls:'fila', style:'align-items:center;justify-content:space-between;margin:2px 2px 8px' }, el('h2', { style:'margin:0' }, 'Cartera'),
-    el('button', { cls:'btn sec', style:'flex:none;min-height:36px;padding:6px 14px;font-size:13px', onclick: () => datos && verBusquedas(datos) }, 'Búsquedas')), chips, res, seccionFuera());
+    el('button', { cls:'btn sec', style:'flex:none;min-height:36px;padding:6px 14px;font-size:13px', onclick: () => datos && verBusquedas(datos) }, 'Búsquedas')), chips, res);
   pintar();
   const cargar = () => api('api_cartera').then(g => {
     if (!document.getElementById('tBuscar').classList.contains('on')) return;
@@ -1806,7 +1807,7 @@ async function abrir(id, seg, ya) {
         const nueva = await api('api_lote', id, {}, '', null, ['DESCARTAR', motivo.value, '']);
         pend = null; toast('Archivado'); refrescar(); reabrir(nueva);
       }}, 'Archivar')),
-      el('div', { cls:'actual', style:'margin-top:8px' }, 'No vuelve solo. Queda en Cartera → "Archivados y pausados", abajo de todo, para revisarlo cuando quieras.'));
+      el('div', { cls:'actual', style:'margin-top:8px' }, 'No vuelve solo. Queda en Hoy → "Archivados y pausados", abajo de todo, para revisarlo cuando quieras.'));
     return [volver, pausar, archivar];
   };
 
