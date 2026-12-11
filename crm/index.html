@@ -180,7 +180,26 @@
   #resBusca .rb b { display:block; font-size:15px; } #resBusca .rb small { color:var(--tinta-suave); display:block; }
   #resBusca .rb .lk { display:flex; gap:14px; margin-top:4px; } #resBusca .rb .lk a { color:var(--verde-profundo); font-weight:600; }
   .linea-po { margin:2px 4px 8px; cursor:pointer; color:var(--verde-profundo); }
-  /* Para ordenar (arriba de Cartera) */
+  /* Hoy: los 4 números de arriba (todos del mismo ancho; se tocan) */
+  .pulso { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:8px; margin:4px 0 14px; }
+  .pulso button { background:var(--blanco); border:1px solid var(--linea); border-radius:14px; padding:12px 2px 10px; min-height:78px; cursor:pointer; font:inherit; color:var(--tinta-suave);
+    font-size:10px; letter-spacing:.03em; line-height:1.3; text-transform:uppercase; text-align:center; }
+  .pulso b { display:block; font-size:24px; line-height:1; margin-bottom:7px; color:var(--tinta); letter-spacing:0; }
+  .pulso .rojo b { color:var(--alerta); }
+  /* Cartera: grupos y tarjetas (qué · qué pasó · qué sigue) */
+  .sep-c { display:flex; font-size:12px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--tinta-suave); margin:16px 2px 10px; }
+  .sep-c span { margin-left:auto; }
+  .t.tc { padding:14px 16px; margin-bottom:12px; }
+  .t.tc .que { font-size:14px; margin-top:8px; line-height:1.45; color:var(--tinta); }
+  .t.tc .ult { font-size:13px; color:var(--tinta-suave); margin-top:6px; line-height:1.4; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  .t.tc .px { font-size:13.5px; font-weight:700; color:var(--verde-profundo); margin-top:8px; }
+  .t.tc .px.rojo { color:var(--alerta); }
+  details.grp-c { background:var(--blanco); border:1px solid var(--linea); border-radius:14px; margin-bottom:12px; }
+  details.grp-c > summary { list-style:none; padding:14px 16px; display:flex; align-items:baseline; gap:10px; cursor:pointer; }
+  details.grp-c > summary::-webkit-details-marker { display:none; }
+  details.grp-c > summary small { margin-left:auto; color:var(--tinta-suave); font-size:13px; }
+  details.grp-c > div { padding:0 10px 4px; }
+  /* Notas sueltas (en Hoy) */
   .po { background:var(--blanco); border:2px solid var(--dorado); border-radius:16px; padding:10px 12px; margin:4px 0 12px; }
   .btn.mas { flex:none; width:38px; min-height:38px; padding:0; font-size:22px; font-weight:600; line-height:1; border-radius:50%; background:var(--verde-profundo); border-color:var(--verde-profundo); color:var(--crema); }
   #borrador { position:fixed; left:12px; right:12px; bottom:calc(84px + var(--bottom)); z-index:66; background:var(--blanco); border:2px solid var(--alerta); border-radius:14px; padding:12px; box-shadow:0 10px 30px rgba(20,35,29,.25); font-size:14px; display:flex; flex-direction:column; gap:6px; max-width:560px; margin:0 auto; }
@@ -312,6 +331,19 @@
   .etiqueta button { background:rgba(247,244,236,.12); border:0; color:var(--dorado); border-radius:999px; padding:6px 12px; font-size:13px; font-weight:600; white-space:nowrap; }
   .estado-linea { display:flex; flex-wrap:wrap; gap:6px; margin:10px 4px 0; }
   .estado-linea .pill { background:rgba(247,244,236,.12); color:var(--crema); }
+  .estado-linea button.pill { border:0; font:inherit; font-size:13px; font-weight:600; cursor:pointer; }
+  .estado-linea .pill.ac { background:rgba(95,211,154,.16); color:#5fd39a; }
+  .estado-linea .pill.ar { background:rgba(246,227,224,.16); color:#f2b8ae; }
+  /* Hoja de estado (desde abajo) */
+  .hoja-fondo { position:fixed; inset:0; z-index:90; background:rgba(20,35,29,.5); display:flex; align-items:flex-end; justify-content:center; }
+  .hoja { background:var(--crema); width:100%; max-width:560px; border-radius:22px 22px 0 0; padding:10px 16px calc(18px + var(--bottom)); display:flex; flex-direction:column; gap:10px; }
+  .hoja .asa { width:40px; height:5px; border-radius:3px; background:var(--linea); margin:0 auto 4px; }
+  .hoja h3 { margin:0 0 2px; }
+  .op3 { background:var(--blanco); border:1.5px solid var(--linea); border-radius:14px; padding:12px 14px; cursor:pointer; }
+  .op3.on { border-color:var(--verde); box-shadow:0 0 0 1px var(--verde); }
+  .op3 .h { display:flex; justify-content:space-between; align-items:baseline; gap:10px; font-weight:700; }
+  .op3 .h small { font-weight:400; color:var(--tinta-suave); font-size:13px; }
+  .op3.ac .h span { color:var(--verde); } .op3.ar .h span { color:var(--alerta); }
   .donde { margin:8px 4px 0; font-size:13px; color:var(--crema); opacity:.85; }
   .donde b { color:var(--dorado); font-weight:600; }
   .segmentos { display:flex; gap:4px; overflow-x:auto; margin:12px -12px 0; padding:0 12px; scrollbar-width:none; }
@@ -377,8 +409,8 @@
 <div id="cargando">Cargando</div>
 
 <script>
-const VERSION = '54';
-const COMPILACION = '54.3';   // cambia con cada ajuste de la app (sin cambiar Code.gs): se ve en Ajustes                               // tiene que coincidir con VERSION en Code.gs
+const VERSION = '55';
+const COMPILACION = '55.0';   // cambia con cada ajuste de la app (sin cambiar Code.gs): se ve en Ajustes                               // tiene que coincidir con VERSION en Code.gs
 const waUrl = (tel, texto) => 'https://wa.me/' + tel + (texto ? '?text=' + encodeURIComponent(texto) : '');   // abre la app de WhatsApp instalada
 const BLOQUEO_MIN = 60;                            // minutos en segundo plano antes de pedir Face ID de nuevo
 const LS = { url:'crm_url', key:'crm_key', cred:'crm_cred' };
@@ -416,7 +448,7 @@ const AMBS = ['','1','2','3','4','5+'], AMBS_TXT = ['—','1','2','3','4','5 o m
 const AMB_MAX_SUGERIDO = { '1':'2', '2':'3', '3':'4', '4':'5+', '5+':'5+' };   // al elegir el minimo, propone el maximo
 const CAMPOS_BUSQUEDA = ['BUSCA TIPO','BUSCA AMB MIN','BUSCA AMB MAX','BUSCA BARRIOS','BUSCA HASTA USD','BUSCA FORMA DE PAGO','BUSCA COCHERA','BUSCA REQUISITOS'];
 const CAMPOS_VENTA = ['VENDE TIPO','VENDE AMB','VENDE BARRIO','VENDE DIRECCION','VENDE PRECIO USD','VENDE PUBLICACION'];
-const CAMPOS_CALIF = ['URGENCIA','MOTIVACION','DECISORES','HACE CUANTO BUSCA','OTRAS INMOS','TEMPERATURA','FECHA LIMITE'];
+const CAMPOS_CALIF = ['URGENCIA','MOTIVACION','DECISORES','HACE CUANTO BUSCA','OTRAS INMOS','FECHA LIMITE'];
 // Ayuda memoria: cómo preguntarlo sin incomodar, pero yendo al grano
 const PREGUNTAS = {
   'URGENCIA': '¿Para cuándo te gustaría estar mudado?',
@@ -426,7 +458,6 @@ const PREGUNTAS = {
   'VIVIENDA': '¿Hoy estás alquilando o tenés algo propio?',
   'HACE CUANTO BUSCA': '¿Hace cuánto que venís mirando?',
   'OTRAS INMOS': '¿Viste algo con otras inmobiliarias que te haya gustado?',
-  'TEMPERATURA': 'No se pregunta: es tu impresión después de hablar. Define cada cuánto aparece: caliente 1-2 días, tibio 4-5, frío 10-12.',
   'FECHA LIMITE': 'Solo si la sabés (vence la preaprobación, termina el alquiler...). Si tocás un chip de urgencia, se estima sola.',
   'MOTIVO LIMITE': ''
 };
@@ -568,7 +599,6 @@ function formulario(d, campos, listas, anchos) {
     if (k === 'BUSCA COCHERA') return sel(['','SI','NO','DESEABLE']);
     if (k === 'FUENTE') return sel(['', ...FUENTES]);
     if (k === 'ROL') { const s = select(['','COMPRADOR','VENDEDOR','AMBOS'], v, ['—','Compra','Vende','Vende y compra']); return { nodo:s, valor:() => s.value }; }
-    if (k === 'TEMPERATURA') return sel(['','CALIENTE','TIBIO','FRIO']);
     if (k === 'RELACION') { const s = select(['','A','B','C'], v, ['No','A · cada 30 días','B · cada 60 días','C · cada 90 días']); return { nodo:s, valor:() => s.value }; }
     if (k === 'CUMPLEANOS' || /FECHA|DESDE|AUTORIZACION/.test(k)) { const i = el('input', { type:'date', value: aISO(v) }); return { nodo:i, valor:() => i.value, orig: aISO(v) }; }
     if (/USD/.test(k)) { const i = el('input', { inputmode:'numeric', value:v }); return { nodo:i, valor:() => i.value.replace(/\D/g, '') }; }
@@ -643,55 +673,21 @@ document.addEventListener('visibilitychange', () => {
 
 // ─── listas ───
 // Tarjeta: quién es, de dónde vino, cuánto hace que no hablan, por qué aparece hoy y qué hacer.
-// o.temp: chips de temperatura (compradores). o.botones: acciones sin abrir la ficha.
-const RITMO_MAX = { CALIENTE:2, TIBIO:5, FRIO:12 };
-const TEMPS = [['CALIENTE','Caliente'],['TIBIO','Tibio'],['FRIO','Frío']];
-function chipsTemp(x) {
-  const t = String(x.temp || '').toUpperCase();
-  const fila = el('div', { cls:'fila', style:'margin-top:8px;gap:6px', onclick: e => e.stopPropagation() },
-    ...TEMPS.map(([k, txt]) => el('button', { cls:'chip seg chico' + (t === k ? ' on' : ''), type:'button', onclick: async e => {
-      const b = e.currentTarget;
-      fila.querySelectorAll('.chip').forEach(c => c.classList.remove('on')); b.classList.add('on');
-      sin.remove(); x.temp = k;
-      await api('api_guardar', x.id, { TEMPERATURA: k }); toast('Temperatura: ' + txt);
-    }}, txt)));
-  const sin = t ? el('span') : el('span', { cls:'pill alerta' }, 'Sin temperatura');
-  fila.append(sin);
-  return fila;
-}
-function sinHablar(x) {
-  if (x.diasSin === null || x.diasSin === undefined) return x.ultimo ? 'último: ' + x.ultimo : 'sin contactos registrados';
-  const tope = RITMO_MAX[String(x.temp || '').toUpperCase()];
-  const txt = x.diasSin === 0 ? 'hablaron hoy' : 'hace ' + x.diasSin + (x.diasSin === 1 ? ' día' : ' días') + ' sin hablar';
-  return el('span', { cls: tope && x.diasSin > tope ? 'rojo' : '' }, txt);
-}
-// Tarjeta v29: quién y hace cuánto · qué busca · dato (temperatura, P, etapa) · por qué hoy · sugerencia · nota en una línea · hasta 2 botones.
-// o.temp: si es comprador y no tiene temperatura, el selector grande. o.botones: acciones sin abrir la ficha. o.extra: línea extra.
-function selectorTemp(x, alElegir) {
-  const t = String(x.temp || '').toUpperCase();
-  const s3 = el('div', { cls:'seg3' + (t ? '' : ' pide'), onclick: e => e.stopPropagation() }, ...TEMPS.map(([k, txt]) => el('button', { type:'button', cls: t === k ? 'on' : '', onclick: async e => {
-    s3.querySelectorAll('button').forEach(b => b.classList.remove('on')); e.currentTarget.classList.add('on'); s3.classList.remove('pide');
-    if (alElegir) return alElegir(k);
-    x.temp = k; await api('api_guardar', x.id, { TEMPERATURA: k }); toast('Temperatura: ' + txt);
-  }}, txt)));
-  return s3;
-}
+// Ritmo de los compradores (el mismo de Code.gs, v55: la temperatura ya no se usa): cada cuántos días le toca.
+// Visitas o reserva 1 · cash 2 · crédito o necesita vender 3 · sin forma de pago 4. Pasado un día más, está atrasado.
+const ritmoComp = (pago, etapaC) => ['VISITAS','RESERVA'].includes(etapaC) ? 1 : String(pago || '').toUpperCase() === 'CASH' ? 2 : pago ? 3 : 4;
+const ritmoComoTxt = (pago, etapaC) => ({ VISITAS:'en visitas', RESERVA:'en reserva' }[etapaC]) || (String(pago || '').toUpperCase() === 'CASH' ? 'cash' : /^CREDITO/i.test(pago || '') ? 'crédito' : pago ? 'necesita vender' : 'sin forma de pago');
 function urgente(x) {
-  const tope = RITMO_MAX[String(x.temp || '').toUpperCase()];
-  return !!(x.deuda || x.urgente || x.atrasado > 0 || (tope && x.diasSin > tope));
+  return !!(x.deuda || x.urgente || x.atrasado > 0);
 }
 function item(x, tag, o) {
   o = o || {};
-  const temp = String(x.temp || '').toUpperCase();
-  const tope = RITMO_MAX[temp];
   const dias = x.diasSin === null || x.diasSin === undefined ? (x.ultimo ? '' : 'sin contactos') : x.diasSin === 0 ? 'hoy' : x.diasSin === 1 ? 'ayer' : x.diasSin + ' días sin hablar';
-  const dato = [temp ? el('span', {}, el('span', { cls:'dot ' + temp }), temp.charAt(0) + temp.slice(1).toLowerCase()) : '',
-    x.prio ? 'P' + x.prio : '', tag || '', x.deuda ? el('span', { cls:'rojo' }, 'Debe opciones') : '', x.urgente ? el('span', { cls:'rojo' }, 'Fecha límite') : '',
+  const dato = [x.prio ? 'P' + x.prio : '', tag || '', x.deuda ? el('span', { cls:'rojo' }, 'Debe opciones') : '', x.urgente ? el('span', { cls:'rojo' }, 'Fecha límite') : '',
     x.tel ? '' : el('span', { cls:'rojo' }, 'Sin teléfono')].filter(Boolean);
   const linea = []; dato.forEach((d, i) => { if (i) linea.push(' · '); linea.push(d); });
-  const pideTemp = o.temp && !temp;
-  return el('div', { cls:'t' + (urgente(x) ? ' urge' : '') + (temp ? ' ' + temp : x.etapa || x.vendedor ? ' VEND' : ''), onclick: () => abrir(x.id, 'contacto') },
-    el('div', { cls:'f1' }, el('span', { cls:'nom' }, String(x.nombre).split(' - ')[0]), dias ? el('span', { cls:'dias' + (tope && x.diasSin > tope ? ' rojo' : '') }, dias) : ''),
+  return el('div', { cls:'t' + (urgente(x) ? ' urge' : '') + (x.etapa || x.vendedor ? ' VEND' : ''), onclick: () => abrir(x.id, 'contacto') },
+    el('div', { cls:'f1' }, el('span', { cls:'nom' }, String(x.nombre).split(' - ')[0]), dias ? el('span', { cls:'dias' + (x.atrasado ? ' rojo' : '') }, dias) : ''),
     x.resumen ? el('div', { cls:'busca' }, x.resumen) : (x.fuente ? el('div', { cls:'busca' }, 'Lead de ' + x.fuente + (x.alta ? ' · entró el ' + x.alta.slice(0, 5) : '')) : ''),
     x.consulto ? el('div', { cls:'busca' }, 'Consultó por: ' + x.consulto) : '',
     x.requisitos ? el('div', { cls:'req' }, el('b', {}, 'Requisitos: '), x.requisitos) : '',
@@ -700,14 +696,11 @@ function item(x, tag, o) {
     x.porque ? el('div', { cls:'porque' }, x.porque) : (x.accion ? el('div', { cls:'porque' }, [x.accion, x.prox].filter(Boolean).join(' · ')) : ''),
     x.jugada ? el('div', { cls:'sug' }, 'Sugerencia: ' + x.jugada) : '',
     x.nota ? el('div', { cls:'nota1' }, '“' + x.nota + '”') : '',
-    pideTemp ? [el('div', { cls:'pide-txt' }, 'Falta la temperatura'), selectorTemp(x)] : '',
     o.botones && o.botones.filter(Boolean).length ? el('div', { cls:'acc', onclick: e => e.stopPropagation() }, ...o.botones.filter(Boolean)) : '');
 }
-// El mismo orden en todas las listas: temperatura → forma de pago (P1 primero) → el que hace más que no hablan
-const ORDEN_TEMP = { CALIENTE:0, TIBIO:1, FRIO:2 };
+// El mismo orden en todas las listas: forma de pago (P1 primero) → el que hace más que no hablan
 const ordenar = xs => xs.slice().sort((a, b) =>
-  (ORDEN_TEMP[String(a.temp || '').toUpperCase()] ?? 3) - (ORDEN_TEMP[String(b.temp || '').toUpperCase()] ?? 3)
-  || (a.prio || 9) - (b.prio || 9)
+  (a.prio || 9) - (b.prio || 9)
   || (b.diasSin ?? 9999) - (a.diasSin ?? 9999));
 // Botones de las tarjetas de Hoy
 // Llamar abre el chat de WhatsApp (no la línea): la llamada se hace desde ahí con el ícono del teléfono.
@@ -719,8 +712,24 @@ const bWhatsApp = x => x.wa ? el('button', { cls:'btn sec', icon:'wa', onclick: 
 let recargaHoy;
 function sacarDeHoy(card, id) {
   card.remove();
+  tocado(id);
+}
+// Sin parpadeo: a quien tocaste (botón de Hoy, Guardar en la ficha, pausar...) no se lo vuelve a mostrar desde la copia guardada de Hoy
+// ni desde un pedido a Code.gs que salió antes de tu cambio. Recién un pedido que salió después dice si sigue en Hoy.
+const tocados = new Map();   // id -> cuándo lo tocaste
+function tocado(id) {
+  id = String(id); tocados.set(id, Date.now());
   try { const c = JSON.parse(localStorage.getItem(LS_HOY) || 'null');
-    if (c) { Object.keys(c.r).forEach(k => { if (Array.isArray(c.r[k])) c.r[k] = c.r[k].filter(x => String(x.id) !== String(id)); }); localStorage.setItem(LS_HOY, JSON.stringify(c)); } } catch (e) {}
+    if (c) { Object.keys(c.r).forEach(k => { if (Array.isArray(c.r[k])) c.r[k] = c.r[k].filter(x => String(x.id) !== id); }); localStorage.setItem(LS_HOY, JSON.stringify(c)); } } catch (e) {}
+}
+// Saca de r a los que tocaste después de `desde` (cuándo salió el pedido); a los que tocaste antes ya los resolvió Code.gs: se olvidan
+function sinTocados(r, desde) {
+  const fuera = new Set([...tocados].filter(([, t]) => t >= desde).map(([id]) => id));
+  [...tocados].forEach(([id, t]) => { if (t < desde) tocados.delete(id); });
+  if (!fuera.size) return r;
+  const o = Object.assign({}, r);
+  Object.keys(o).forEach(k => { if (Array.isArray(o[k])) o[k] = o[k].filter(x => !x || x.id === undefined || !fuera.has(String(x.id))); });
+  return o;
 }
 function guardarPorDetras(pedido, msj) {
   toast(msj);
@@ -745,7 +754,7 @@ const bAbrir = (x, t, pri) => el('button', { cls:'btn' + (pri ? ' pri' : ''), on
 // Tarjeta de envío (cumpleaños, fiestas, mensajes, relación, revivir): mismo formato que las demás, con el mensaje listo y Enviar.
 function tarjetaEnvio(x, texto0, enviar, chips) {
   const texto = el('div', { cls:'msg' }, texto0);
-  const t = el('div', { cls:'t ' + (String(x.temp || '').toUpperCase() || (x.etapa ? 'VEND' : '')), onclick: () => abrir(x.id, 'contacto') },
+  const t = el('div', { cls:'t ' + (x.etapa ? 'VEND' : ''), onclick: () => abrir(x.id, 'contacto') },
     el('div', { cls:'f1' }, el('span', { cls:'nom' }, String(x.nombre).split(' - ')[0]), x.cuando ? el('span', { cls:'dias' }, x.cuando) : ''),
     x.resumen ? el('div', { cls:'busca' }, x.resumen) : '',
     x.consulto && !x.resumen ? el('div', { cls:'busca' }, 'Consultó por: ' + x.consulto) : '',
@@ -789,7 +798,7 @@ function pintarSemana(cuerpo, r) {
 }
 function semana() {
   const cuerpo = semanaCuerpo = el('div');
-  const d = el('details', { cls:'semana', open: semanaAbierta ? '' : undefined }, el('summary', {}, 'Esta semana'), cuerpo);
+  const d = el('details', { cls:'semana', open: semanaAbierta ? '' : undefined }, el('summary', {}, 'Próximos 7 días'), cuerpo);
   if (semanaDatos) pintarSemana(cuerpo, semanaDatos);
   d.addEventListener('toggle', async () => {
     semanaAbierta = d.open;
@@ -808,10 +817,11 @@ let hoyPedido = 0;
 async function verHoy() {
   tabs('tHoy');
   const n = ++hoyPedido;
-  try { const c = JSON.parse(localStorage.getItem(LS_HOY) || 'null'); if (c && c.dia === new Date().toLocaleDateString('sv')) pintarHoy(c.r, true); } catch (e) {}
-  const r = await api('api_hoy');
+  try { const c = JSON.parse(localStorage.getItem(LS_HOY) || 'null'); if (c && c.dia === new Date().toLocaleDateString('sv')) pintarHoy(sinTocados(c.r, c.ts || 0), true); } catch (e) {}
+  const salio = Date.now();
+  const r = sinTocados(await api('api_hoy'), salio);
   if (n !== hoyPedido || !document.getElementById('tHoy').classList.contains('on')) return;   // ya se fue a otra pantalla
-  try { localStorage.setItem(LS_HOY, JSON.stringify({ dia: new Date().toLocaleDateString('sv'), r })); } catch (e) {}
+  try { localStorage.setItem(LS_HOY, JSON.stringify({ dia: new Date().toLocaleDateString('sv'), r, ts: salio })); } catch (e) {}
   pintarHoy(r, false);
   // La semana: si está abierta, se actualiza en el lugar (sin cerrarse); si está cerrada, se vuelve a pedir al abrirla
   if (!semanaAbierta) semanaDatos = null;
@@ -829,11 +839,9 @@ function pintarHoy(r, viejo) {
   const guardarEstado = () => localStorage.setItem('crm_hoy_ui', JSON.stringify(estado));
   const PASO = { parahoy:12, leads:6, tiempo:5 };
 
-  // ponytail: sin contadores arriba: los títulos de los bloques ya dicen cuántos hay y se ponen rojos si hay algo urgente
-  l.append(semana());
-  // Para ordenar: lo que anotaste con el atajo y todavía no ordenaste (se ordena en Cartera)
-  if (r.paraOrdenar) l.append(el('div', { cls:'actual linea-po', onclick: () => verBuscar() },
-    el('b', {}, r.paraOrdenar + (r.paraOrdenar === 1 ? ' nota para ordenar' : ' notas para ordenar')), ' · en Cartera ›'));
+  // Arriba: 4 números (se completan más abajo, cuando ya están armadas las listas). Tocarlos lleva a su lista.
+  const pulso = el('div', { cls:'pulso' });
+  l.append(pulso);
   // Leads nuevos de C21 desde la última vez que los viste: tocar la línea abre Llamar; × la cierra. Los dos los marcan como vistos.
   {
     const c21 = L('llamar').filter(x => x.fuente === 'C21').map(x => String(x.id));
@@ -856,7 +864,7 @@ function pintarHoy(r, viejo) {
   if (r.incompletos && localStorage.getItem('crm_sin_completar') !== hoyISO) {
     const linea = el('div', { cls:'actual', style:'display:flex;align-items:center;gap:8px;margin:2px 4px 6px' },
       el('a', { href:'#', style:'color:var(--tinta-suave)', onclick: e => { e.preventDefault(); sessionStorage.setItem('crm_lista', 'incompletos'); verBuscar(); } },
-        r.incompletos + (r.incompletos === 1 ? ' contacto' : ' contactos') + ' sin forma de pago o temperatura ›'),
+        r.incompletos + (r.incompletos === 1 ? ' contacto' : ' contactos') + ' sin forma de pago ›'),
       el('button', { 'aria-label':'Ocultar por hoy', style:'margin-left:auto;border:0;background:none;font-size:18px;color:var(--tinta-suave);cursor:pointer',
         onclick: () => { localStorage.setItem('crm_sin_completar', hoyISO); linea.remove(); } }, '×'));
     l.append(linea);
@@ -879,7 +887,6 @@ function pintarHoy(r, viejo) {
     l.append(d);
   };
   const ETQ_V = { CAPTAR:'Captar', PRELISTING:'Prelisting', ACM:'ACM', 'NO CAPTADA':'No captada', 'CON OTRA INMO':'Con otra inmo', 'EN VENTA':'En venta' };
-  const esComprador = x => !x.etapa && x.estado !== 'NUEVO';
 
   // Hoy es una lista de tareas: lo que vence hoy o está atrasado, en un solo lugar. El estado de cada negocio está en Cartera.
   // ¿Te respondieron? (antes de las 16 vuelve a las 17:30; después, al día siguiente)
@@ -901,7 +908,7 @@ function pintarHoy(r, viejo) {
     const cuando = [x.hora ? 'a las ' + x.hora : '', canal ? 'por ' + canal : ''].filter(Boolean).join(' · ');
     return item(Object.assign({}, x, { jugada: '' }), '', {
       extra: cuando || x.atrasado > 0 ? el('div', { cls:'dato' }, cuando, x.atrasado > 0 ? el('span', { cls:'rojo' }, (cuando ? ' · ' : '') + 'atrasado ' + x.atrasado + (x.atrasado === 1 ? ' día' : ' días')) : '') : '',
-      temp: esComprador(x), botones: [boton, bAbrir(x, 'Lo hice')] });
+      botones: [boton, bAbrir(x, 'Lo hice')] });
   };
   // Tarea sin persona (anotada con el atajo): "Hecho" la saca
   const pintarTarea = x => el('div', { cls:'t' + (x.atrasado > 0 ? ' urge' : '') },
@@ -925,8 +932,8 @@ function pintarHoy(r, viejo) {
     : x._t === 'paso' ? pintarPaso(x)
     : x._t === 'resp' ? pintarRespuesta(x)
     : x._t === 'visita' ? tarjetaEnvio(x, x.texto, tx => api('api_accion', x.id, 'AVISO', x.clave, tx))
-    : x._t === 'opc' ? (x.feedback ? filaEnvio(x) : item(x, 'Mandar opciones', { temp:true, botones:[bAbrir(x, 'Elegir opciones', true)] }))
-    : item(x, ETQ_V[x.etapa] || '', { temp: esComprador(x), botones: x.deuda ? [bAbrir(x, 'Elegir opciones', true)] : [bLlamar(x), bWhatsApp(x)] }));
+    : x._t === 'opc' ? (x.feedback ? filaEnvio(x) : item(x, 'Mandar opciones', { botones:[bAbrir(x, 'Elegir opciones', true)] }))
+    : item(x, ETQ_V[x.etapa] || '', { botones: x.deuda ? [bAbrir(x, 'Elegir opciones', true)] : [bLlamar(x), bWhatsApp(x)] }));
   // Leads: las 3 llamadas, los mensajes de la cadencia y los que ya contestaron pero falta saber qué buscan
   const yaHoy = x => x.intento > 0 && x.diasSin === 0;
   const leads = [].concat(L('llamar').filter(x => !yaHoy(x)).map(x => Object.assign({ _t:'llamar' }, x)), L('llamar').filter(yaHoy).map(x => Object.assign({ _t:'llamar' }, x)),
@@ -935,13 +942,27 @@ function pintarHoy(r, viejo) {
     x._t === 'llamar' ? item(x, '', { extra: yaHoy(x) ? el('div', { cls:'dato', style:'color:var(--dorado-oscuro);font-weight:600' }, 'Ya lo llamaste hoy: probá en otro horario') : '',
       botones:[bLlamarLead(x), bNoContesto(x)] })
     : x._t === 'msj' ? filaEnvio(x)
-    : item(x, 'Calificar', { temp:true, botones:[bLlamar(x), bAbrir(x, 'Cargar búsqueda')] }));
+    : item(x, 'Calificar', { botones:[bLlamar(x), bAbrir(x, 'Cargar búsqueda')] }));
+  // Notas sueltas: lo que anotaste con el atajo y todavía no asignaste a nadie (se ordena acá; + para anotar)
+  const cuerpoNotas = el('div');
+  const notas = el('details', { cls:'blk' + (r.paraOrdenar ? '' : ' vacio'), id:'sec-notas' },
+    el('summary', {}, el('div', { cls:'bloque' }, el('h3', {}, 'Notas sueltas'), r.paraOrdenar ? el('span', { cls:'c' }, r.paraOrdenar) : '', el('small', {}, 'del atajo, sin asignar'))), cuerpoNotas);
+  const montarNotas = () => { if (!cuerpoNotas.childNodes.length) paraOrdenar(cuerpoNotas, () => { clearTimeout(recargaHoy); recargaHoy = setTimeout(() => { if (document.getElementById('tHoy').classList.contains('on')) verHoy(); }, 4000); }); };
+  notas.addEventListener('toggle', () => { estado.abiertos.notas = notas.open; guardarEstado(); if (notas.open) montarNotas(); });
+  if (estado.abiertos.notas) { notas.open = true; montarNotas(); }
+  l.append(notas);
+  l.append(semana());
   // Cuando tengas tiempo: relación (cumpleaños, aniversarios, fiestas) y revivir, todo plegado
   l.append(el('div', { cls:'sep-hoy' }, 'Cuando tengas tiempo'));
   sec('tiempo', 'Relación y revivir', 'cumpleaños, saludos y base vieja', 'Nada por ahora.', L('fechas').concat(L('fiestas'), L('relacion'), L('revivir')), x => filaEnvio(x),
     (r.fiestasPendientes || 0) > L('fiestas').length && L('fiestas').length ? el('div', { cls:'actual', style:'margin:0 2px 8px' }, 'Hasta 20 saludos de fiestas por día. El resto aparece mañana.') : '');
   if (r.sinTel) l.append(el('div', { cls:'aviso' }, r.sinTel + ' contactos activos no tienen teléfono. Buscalos y completalos.'));
-  l.append(seccionFuera());
+  // Los 4 números: atrasados y para hoy salen de las listas de arriba; esta semana, de Code.gs (lo mismo que el grupo de Cartera)
+  const todos = paraHoy.concat(leads), atrasados = todos.filter(x => x.atrasado > 0).length;   // el mismo criterio que "atrasado primero"
+  const ir = id => () => { const d = document.getElementById(id); if (!d) return; d.open = true; d.scrollIntoView({ behavior:'smooth', block:'start' }); };
+  const n = (num, a, b, fn, rojo) => el('button', { type:'button', cls: rojo && num ? 'rojo' : '', onclick: fn }, el('b', {}, num == null ? '–' : num), a, b ? el('br') : '', b || '');
+  pulso.append(n(atrasados, 'Atrasados', '', ir('sec-parahoy'), true), n(todos.length, 'Para', 'hoy', ir('sec-parahoy')),
+    n(r.enSemana, 'Esta', 'semana', () => verBuscar()), n(r.paraOrdenar || 0, 'Notas', 'sueltas', ir('sec-notas')));
 }
 
 // ─── Cartera: con quién estás trabajando ───
@@ -983,7 +1004,7 @@ function filaCartera(x, hoyIds, extra) {
 // Días sin hablar que aguanta cada uno antes de ponerse en rojo (mismas reglas que Hoy). null = sin rojo (van por hitos o no se siguen).
 function ritmoCartera(x, parte) {
   if (parte === 'vende') return ['', 'CAPTAR', 'PRELISTING', 'ACM'].includes(x.etapa || '') ? 7 : x.etapa === 'EN VENTA' ? 14 : null;
-  return { CALIENTE: 2, FRIO: 12 }[String(x.temp || '').toUpperCase()] || 5;
+  return ritmoComp(x.pago, x.etapaC) + 1;
 }
 // "hace N días" en rojo si pasó su ritmo. Si le pusiste fecha a mano y todavía no llegó, el CRM no discute: sin rojo.
 function enfriado(x, parte, hoyISO) {
@@ -991,43 +1012,38 @@ function enfriado(x, parte, hoyISO) {
   const r = ritmoCartera(x, parte);
   return !tuyo && r !== null && x.diasSin !== null && x.diasSin !== undefined && x.diasSin > r;
 }
-function filaPlanilla(x, parte) {
-  // "Vende PH 4amb… / Compra Depto…": en cada lado, solo lo suyo
-  const resumen = (parte && String(x.resumen || '').split(' / ').find(t => t.toLowerCase().startsWith(parte))) || x.resumen;
+// Tarjeta de Cartera: nombre y cuándo hablaron (arriba a la derecha) · qué busca o vende · qué pasó la última vez · qué sigue
+const DIAS_SEM = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
+function tarjetaCartera(x) {
   const hoyISO = isoLocal(new Date()), vf = aISO(x.vuelveFecha || '');
-  const frio = enfriado(x, parte, hoyISO);
-  const [fechaTxt, ...resto] = String(x.vuelve || '').split(' · ');
-  const accion = resto.join(' · ') || (String(x.vuelve).includes('(CRM)') ? 'lo decide el CRM' : '');
-  const px = !vf ? 'sin próximo paso' : vf === hoyISO ? 'hoy' + (x.hora ? ' ' + x.hora : '') : fechaTxt + (x.hora ? ' ' + x.hora : '');
-  const [ultFecha, ...ultTipo] = String(x.ultimo || '').split(' · ');
-  return el('div', { cls:'fr', onclick: () => abrir(x.id, 'contacto') },
-    el('span', {}, el('b', {}, String(x.nombre).split(' - ')[0]), resumen ? el('small', {}, resumen) : ''),
-    el('span', {}, frio ? el('small', { cls:'rojo' }, 'hace ' + x.diasSin + ' días') : '', x.ultimo ? el('small', {}, el('b',{ style:'display:inline;font-size:12px' }, ultFecha), x.nota ? ' · ' + x.nota : ultTipo.length ? ' · ' + ultTipo.join(' · ') : '') : el('small', {}, 'sin contactos')),
-    el('span', { cls:'px' + (!vf || vf < hoyISO ? ' rojo' : vf === hoyISO ? ' hoy' : '') }, px, el('small', {}, !vf ? 'tocá para ponerlo' : accion)));
+  const frio = enfriado(x, x.vendedor && !x.comprador ? 'vende' : 'compra', hoyISO);
+  const cuando = x.diasSin === null || x.diasSin === undefined ? 'sin contactos' : x.diasSin === 0 ? 'hoy' : x.diasSin === 1 ? 'ayer' : 'hace ' + x.diasSin + ' días';
+  const que = [x.resumen || [x.fuente ? 'Lead de ' + x.fuente : '', x.consulto ? 'consultó por ' + x.consulto : ''].filter(Boolean).join(' · '),
+    x.etapa ? (ETAPA_V_TXT[x.etapa] || x.etapa) : '', ETAPA_C_TXT[x.etapaC] || '', x.estado === 'NUEVO' ? 'Nuevo' : ''].filter(Boolean).join(' · ');
+  // Qué pasó: lo último que anotaste ("Llamada: quiere bajar a 185k"); si no anotaste nada, el último contacto ("No contestó")
+  const tipo = String(x.ultimo || '').split(' · ').slice(1).join(' · ');
+  const pasoTxt = x.nota ? (x.notaDe ? x.notaDe + ': ' : '') + x.nota : tipo ? tipo.charAt(0).toUpperCase() + tipo.slice(1) : '';
+  // Qué sigue: atrasado / hoy / día y hora / lo decide el CRM / sin paso
+  const [, ...resto] = String(x.vuelve || '').split(' · ');
+  const crm = String(x.vuelve || '').includes('(CRM)');
+  const accion = resto.join(' · ') || (crm ? 'lo decide el CRM' : '');
+  const dias = vf ? Math.round((new Date(vf + 'T12:00') - new Date(hoyISO + 'T12:00')) / 864e5) : null;
+  const dia = vf ? (() => { const d = new Date(vf + 'T12:00'); return DIAS_SEM[d.getDay()] + ' ' + d.getDate(); })() : '';
+  const sigue = !vf ? 'Sin próximo paso: tocá para ponerlo'
+    : dias < 0 && !crm ? 'Atrasado ' + (-dias) + (dias === -1 ? ' día' : ' días') + ' → ' + accion
+    : dias <= 0 ? 'Hoy' + (x.hora ? ' · ' + x.hora : '') + ' → ' + accion
+    : (dias === 1 ? 'Mañana' : dia) + (x.hora ? ' · ' + x.hora : '') + ' → ' + accion;
+  return el('div', { cls:'t tc', onclick: () => abrir(x.id, 'contacto') },
+    el('div', { cls:'f1' }, el('span', { cls:'nom' }, String(x.nombre).split(' - ')[0]), el('span', { cls:'dias' + (frio ? ' rojo' : '') }, cuando)),
+    que ? el('div', { cls:'que' }, que) : '',
+    pasoTxt ? el('div', { cls:'ult' }, pasoTxt) : '',
+    el('div', { cls:'px' + (!vf || (dias < 0 && !crm) ? ' rojo' : '') }, sigue));
 }
-// Hoy → "Archivados y pausados": plegado; se pide al servidor recién cuando lo abrís (para revisarlo cuando quieras)
-function seccionFuera() {
-  const cuerpo = el('div');
-  const d = el('details', { cls:'card', style:'margin-top:18px' }, el('summary', { style:'cursor:pointer' }, el('h3', { style:'display:inline' }, 'Archivados y pausados')), cuerpo);
-  d.addEventListener('toggle', async () => {
-    if (!d.open) return;
-    cuerpo.replaceChildren(el('div', { cls:'vacio' }, 'Cargando…'));
-    try {
-      const r = await api('api_fuera');
-      const bloque = (titulo, xs, dato) => [el('div', { cls:'gh', style:'margin-top:10px' }, titulo + ' (' + xs.length + ')'),
-        ...(xs.length ? xs.map(x => filaCartera(Object.assign({}, x, { vuelve: '' }), null, el('div', { cls:'dato' }, dato(x)))) : [el('div', { cls:'vacio' }, 'Nadie.')])];
-      cuerpo.replaceChildren(
-        ...bloque('Pausados: vuelven solos a Hoy', r.pausados, x => 'Vuelve el ' + x.vuelve.slice(0, 5) + (x.para && x.para !== 'retomar' ? ' · ' + x.para : '')),
-        ...bloque('Archivados: no vuelven solos', r.archivados, x => (x.motivo || 'Sin motivo') + (x.desde ? ' · desde ' + x.desde.slice(0, 5) : '')),
-        el('div', { cls:'actual', style:'margin-top:8px' }, 'Para que alguien vuelva a la Cartera: abrilo → solapa Contacto → "Volver a la Cartera".'));
-    } catch (e) { cuerpo.replaceChildren(el('div', { cls:'vacio' }, 'No se pudo cargar. Cerralo y abrilo de nuevo.')); }
-  });
-  return d;
-}
+
 function verBuscar() {
   tabs('tBuscar');
   const l = document.getElementById('lista');
-  const caja = el('div'), res = el('div'), po = el('div');
+  const caja = el('div'), res = el('div');
   let datos = (() => { try { return JSON.parse(localStorage.getItem('crm_cartera_cache') || 'null'); } catch (e) { return null; } })(),
     filtro = FILTROS.some(f => f[0] === sessionStorage.getItem('crm_filtro')) ? sessionStorage.getItem('crm_filtro') : 'todos';
   const pintar = () => {
@@ -1036,18 +1052,33 @@ function verBuscar() {
     chips.replaceChildren(...FILTROS.map(([k, txt, fn]) => el('button', { cls:'chip seg' + (k === filtro ? ' on' : '') + (k === 'sin' ? ' rojo' : ''), type:'button',
       onclick: () => { filtro = k; sessionStorage.setItem('crm_filtro', k); pintar(); } }, txt, el('em', {}, activos.filter(fn).length))));
     const f = FILTROS.find(x => x[0] === filtro)[2];
-    // Dentro de cada etapa: sin próximo paso arriba, después por fecha (lo atrasado primero)
+    // Dos grupos por fecha: Esta semana (próximo paso dentro de 7 días, atrasado o sin paso) y Más adelante (plegado).
+    // Orden: sin paso y atrasado arriba, después por fecha.
+    const tope = (() => { const d = new Date(); d.setDate(d.getDate() + 6); return isoLocal(d); })();
     const orden = (a, b) => (aISO(a.vuelveFecha || '') || '0') < (aISO(b.vuelveFecha || '') || '0') ? -1 : 1;
-    // Dos planillas separadas: Vendedores y Compradores. En cada una, el subtítulo muestra solo su parte ("Vende…" o "Compra…").
-    const lados = [['Vendedores', GRUPOS_CARTERA.slice(0, 4), 'vende'], ['Compradores', GRUPOS_CARTERA.slice(4), 'compra']].map(([lado, grupos, parte]) =>
-      [lado, parte, grupos.map(([titulo, fn]) => [titulo.split(' · ')[1], activos.filter(x => fn(x) && f(x)).sort(orden)]).filter(g => g[1].length)]).filter(l => l[2].length && !(filtro === 'vend' && l[1] === 'compra') && !(filtro === 'comp' && l[1] === 'vende'));
-    res.replaceChildren(...(lados.length ? lados.flatMap(([lado, parte, bloques]) => [el('h3', { cls:'lado' }, lado, el('span', {}, bloques.reduce((n, b) => n + b[1].length, 0))),
-      el('div', { cls:'pl' }, ...bloques.flatMap(([titulo, xs], i) => [el('div', { cls:'gh' }, titulo, el('span', {}, xs.length)),
-        i ? '' : el('div', { cls:'cab' }, el('span', {}, 'Quién'), el('span', {}, 'Qué pasó'), el('span', {}, 'Próximo paso')), ...xs.map(x => filaPlanilla(x, parte))]))])
-      : [el('div', { cls:'vacio' }, 'Nadie en este filtro.')]));
+    const xs = activos.filter(f).sort(orden);
+    const semana = xs.filter(x => !x.vuelveFecha || aISO(x.vuelveFecha) <= tope), despues = xs.filter(x => !semana.includes(x));
+    // Pausados y Archivados: plegados, con el día que vuelven o el motivo
+    const fuera = (titulo, ayuda, ys, dato) => plegado(titulo, ys.length, ayuda, () => ys.map(x => filaCartera(Object.assign({}, x, { vuelve: '' }), null, el('div', { cls:'dato' }, dato(x)))),
+      el('div', { cls:'actual', style:'margin:4px 2px 8px' }, 'Para que vuelva a la Cartera: abrilo y tocá su estado, arriba.'));
+    res.replaceChildren(
+      el('div', { cls:'sep-c' }, 'Esta semana', el('span', {}, semana.length)),
+      ...(semana.length ? semana.map(tarjetaCartera) : [el('div', { cls:'vacio' }, 'Nadie esta semana en este filtro.')]),
+      despues.length ? plegado('Más adelante', despues.length, 'pasos después del ' + tope.slice(8, 10) + '/' + tope.slice(5, 7), () => despues.map(tarjetaCartera)) : '',
+      datos.pausados ? fuera('Pausados', 'vuelven solos a Hoy', datos.pausados, x => 'Vuelve el ' + String(x.vuelve).slice(0, 5) + (x.para && x.para !== 'retomar' ? ' · ' + x.para : '')) : '',
+      datos.archivados ? fuera('Archivados', 'no vuelven solos', datos.archivados, x => (x.motivo || 'Sin motivo') + (x.desde ? ' · desde ' + x.desde.slice(0, 5) : '')) : '');
+  };
+  // Grupo plegado de Cartera: se dibuja recién al abrirlo y se acuerda si estaba abierto
+  const plegado = (titulo, n, ayuda, filas, pie) => {
+    const k = 'crm_cart_' + titulo, cuerpo = el('div');
+    const d = el('details', { cls:'grp-c' }, el('summary', {}, el('b', {}, titulo + ' · ' + n), el('small', {}, ayuda)), cuerpo);
+    const llenar = () => { if (!cuerpo.childNodes.length) cuerpo.append(...filas(), pie || ''); };
+    d.addEventListener('toggle', () => { sessionStorage.setItem(k, d.open ? '1' : ''); if (d.open) llenar(); });
+    if (sessionStorage.getItem(k)) { d.open = true; llenar(); }
+    return d;
   };
   const chips = el('div', { cls:'grid4' });
-  l.replaceChildren(caja, po, el('div', { cls:'fila', style:'align-items:center;justify-content:space-between;margin:2px 2px 8px' }, el('h2', { style:'margin:0' }, 'Cartera'),
+  l.replaceChildren(caja, el('div', { cls:'fila', style:'align-items:center;justify-content:space-between;margin:2px 2px 8px' }, el('h2', { style:'margin:0' }, 'Cartera'),
     el('button', { cls:'btn sec', style:'flex:none;min-height:36px;padding:6px 14px;font-size:13px', onclick: () => datos && verBusquedas(datos) }, 'Búsquedas')), chips, res);
   pintar();
   const cargar = () => api('api_cartera').then(g => {
@@ -1056,18 +1087,17 @@ function verBuscar() {
     try { localStorage.setItem('crm_cartera_cache', JSON.stringify(g)); } catch (e) {}
   }).catch(() => {});
   cargar();
-  paraOrdenar(po, cargar);
-  // Desde Hoy: "N contactos sin forma de pago o temperatura" abre esa lista
+  // Desde Hoy: "N contactos sin forma de pago" abre esa lista
   // Si es uno solo, abre su ficha; si son varios, la lista va arriba de todo (con × para cerrarla)
   if (sessionStorage.getItem('crm_lista') === 'incompletos') { sessionStorage.removeItem('crm_lista'); api('api_lista', 'incompletos').then(xs => {
     if (xs.length === 1) return abrir(xs[0].id, 'contacto');
-    caja.replaceChildren(el('div', { cls:'fila', style:'align-items:center;justify-content:space-between;margin:4px 2px 6px' }, el('h2', { style:'margin:0' }, 'Sin forma de pago o temperatura (' + xs.length + ')'),
+    caja.replaceChildren(el('div', { cls:'fila', style:'align-items:center;justify-content:space-between;margin:4px 2px 6px' }, el('h2', { style:'margin:0' }, 'Sin forma de pago (' + xs.length + ')'),
       el('button', { cls:'chip chico', type:'button', onclick: () => caja.replaceChildren() }, '×')), ...xs.map(x => filaCartera(x, null)));
     window.scrollTo(0, 0);
   }).catch(() => {}); }
 }
 
-// Para ordenar: lo que anotaste con el atajo, con el destino que propone el CRM. Confirmar · Editar · Descartar; "Confirmar todo" arriba.
+// Notas sueltas (antes "Para ordenar"): lo que anotaste con el atajo, con el destino que propone el CRM. Confirmar · Editar · Descartar; "Confirmar todo" arriba.
 // Se ve entero y abierto, para leerlo de una pasada. Lo que confirmás va a la ficha de esa persona (nota y/o próximo paso) o queda como tarea.
 function paraOrdenar(caja, alCambiar) {
   let items = [], contactos = [];
@@ -1170,18 +1200,18 @@ function paraOrdenar(caja, alCambiar) {
   const pegar = () => {
     const t = el('textarea', { style:'min-height:160px', placeholder:'Escribí o pegá una o varias notas (una por línea). Ej.: Mara: recordame mañana a las 11 confirmarle' });
     const fondo = el('div', { cls:'modal-fondo', onclick: e => { if (e.target === fondo) fondo.remove(); } }, el('div', { cls:'modal' }, el('h3', {}, 'Anotar'), t,
-      el('button', { cls:'btn pri ancho', onclick: async () => { if (!t.value.trim()) return; fondo.remove(); toast(await api('api_anotar', t.value)); cargar(); } }, 'Agregar a Para ordenar'),
+      el('button', { cls:'btn pri ancho', onclick: async () => { if (!t.value.trim()) return; fondo.remove(); toast(await api('api_anotar', t.value)); cargar(); } }, 'Agregar a Notas sueltas'),
       el('button', { cls:'btn ancho', onclick: () => fondo.remove() }, 'Cancelar')));
     document.body.append(fondo); t.focus();
   };
   const pintar = () => {
     const ok = items.filter(listo);
     caja.replaceChildren(items.length ? el('div', { cls:'po' },
-      el('div', { cls:'hd' }, el('h3', {}, 'Para ordenar'), el('span', { cls:'c', style:'font-size:13px;font-weight:700;color:var(--crema);background:var(--tinta);border-radius:999px;padding:1px 8px' }, items.length),
-        el('button', { cls:'btn mas', 'aria-label':'Anotar', onclick: pegar }, '+')),
+      el('div', { cls:'hd' }, el('span', { cls:'actual' }, 'Confirmá, editá o descartá. + para anotar.'),
+        el('button', { cls:'btn mas', style:'margin-left:auto', 'aria-label':'Anotar', onclick: pegar }, '+')),
       ...items.map(fila),
       ok.length ? el('button', { cls:'btn pri ancho', style:'margin-top:6px', onclick: () => confirmar(ok) }, 'Confirmar todo (' + ok.length + ')') : '')
-      : el('div', { cls:'actual', style:'margin:0 2px 8px;display:flex;gap:8px;align-items:center' }, 'Para ordenar: nada pendiente.',
+      : el('div', { cls:'actual', style:'margin:0 2px 8px;display:flex;gap:8px;align-items:center' }, 'Nada pendiente. + para anotar.',
         el('button', { cls:'btn mas', style:'margin-left:auto', 'aria-label':'Anotar', onclick: pegar }, '+')));
   };
   const cargar = () => api('api_bandeja').then(b => {
@@ -1449,7 +1479,7 @@ async function abrir(id, seg, ya) {
   const accion = async (tipo, detalle, texto) => {
     const x = juntar();
     const nueva = await api('api_lote', id, x.campos || {}, x.nota || '', x.error ? null : (x.proximo || null), [tipo, detalle || '', texto || '']);
-    refrescar();
+    tocado(id); refrescar();
     if (x.accion) return toast('Registrado. Falta guardar lo que pasó', true);
     pend = null; toast('Guardado'); reabrir(nueva);
   };
@@ -1478,7 +1508,7 @@ async function abrir(id, seg, ya) {
     if (x.error) { toast(x.error, true); return false; }
     if (x.aviso && !confirm(x.aviso)) return false;   // Cancelar = volver a cambiarlo; Aceptar = guardar igual
     const nueva = await api('api_lote', id, x.campos || {}, x.nota || '', x.proximo || null, x.accion || null);
-    toast('Guardado'); reabrir(nueva); refrescar();
+    tocado(id); toast('Guardado'); reabrir(nueva); refrescar();
     return true;
   };
   guardarFicha = guardarTab;
@@ -1493,7 +1523,7 @@ async function abrir(id, seg, ya) {
     if (x.error) { borrador(x.error); return 'borrador'; }
     const { url, key } = cfg();
     fetch(url, { method:'POST', keepalive:true, headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body: JSON.stringify({ fn:'api_lote', args:[id, x.campos || {}, x.nota || '', x.proximo || null, x.accion || null], k: key }) })
-      .then(r => r.json()).then(j => { if (j.ok) localStorage.setItem('crm_autoguardado', nombreF); else borrador(j.error); }).catch(() => borrador('No se pudo guardar (sin conexión)'));
+      .then(r => r.json()).then(j => { if (j.ok) { tocado(id); localStorage.setItem('crm_autoguardado', nombreF); } else borrador(j.error); }).catch(() => borrador('No se pudo guardar (sin conexión)'));
     return 'guardado';
   };
   // Las 4 acciones de una ficha, en una fila: Mía y Original solo abren; No mostrar la oculta para esta persona (un toque,
@@ -1644,9 +1674,6 @@ async function abrir(id, seg, ya) {
       }}, 'Copiar y registrar'), bWaChico(r.wa))) : '';
 
     // ── Temperatura arriba de todo
-    let tempElegida = '';
-    const temp = selectorTemp({ temp: d.TEMPERATURA }, k => { tempElegida = k; });
-    temp.valor = () => tempElegida;
     const prio = PRIO_PAGO[d['BUSCA FORMA DE PAGO']];
     const linea = [prio ? 'P' + prio : 'sin forma de pago', d['FECHA LIMITE'] ? 'fecha límite ' + d['FECHA LIMITE'] : '', [d.FUENTE, d['FECHA ALTA'] ? 'desde ' + d['FECHA ALTA'] : ''].filter(Boolean).join(' · ')].filter(Boolean).join(' · ');
     const sobre = d['SOBRE LA PERSONA']
@@ -1672,11 +1699,11 @@ async function abrir(id, seg, ya) {
     // Hasta las 4 de la mañana cuenta como el día anterior: "Mañana" a las 00:40 del viernes es el viernes
     const cae = el('div', { cls:'ver vacia' }, 'Elegir otra fecha');
     // "Lo decide el CRM": no queda un paso tuyo; Hoy lo vuelve a mostrar solo, según su ritmo
-    const ritmoTxt = { CALIENTE:'cada 1 a 2 días', TIBIO:'cada 4 a 5 días', FRIO:'cada 10 a 12 días' }[String(d.TEMPERATURA || '').toUpperCase()];
+    const nRitmo = ritmoComp(d['BUSCA FORMA DE PAGO'], d['ETAPA COMPRA']);
     const explicaCRM = el('div', { cls:'pregunta', style:'display:none;margin-top:8px' },
       ESTADOS_CADENCIA_APP.includes(d.ESTADO) ? 'No queda un paso tuyo: sigue la cadencia de llamadas y mensajes de los leads.'
       : d['ETAPA VENTA'] && !d['BUSCA TIPO'] ? 'No queda un paso tuyo: Hoy te lo vuelve a mostrar según la etapa de venta.'
-      : 'No queda un paso tuyo: Hoy te lo vuelve a mostrar en "Seguimiento" ' + (ritmoTxt ? ritmoTxt + ' (es ' + d.TEMPERATURA.toLowerCase() + ')' : 'cada 4 a 5 días (no tiene temperatura)') + ', o antes si le debés opciones.');
+      : 'No queda un paso tuyo: Hoy te lo vuelve a mostrar ' + (nRitmo === 1 ? 'todos los días' : 'cada ' + nRitmo + ' días') + ' (' + ritmoComoTxt(d['BUSCA FORMA DE PAGO'], d['ETAPA COMPRA']) + '), o antes si le debés opciones.');
     const mostrarCae = () => { const x = new Date(fecha.value + 'T12:00');
       const dia = x.toLocaleDateString('es-AR', { weekday:'long' });
       cae.textContent = fecha.value ? dia.charAt(0).toUpperCase() + dia.slice(1) + ' ' + String(x.getDate()).padStart(2, '0') + '/' + String(x.getMonth() + 1).padStart(2, '0') + '/' + String(x.getFullYear()).slice(2) : 'Elegir otra fecha';
@@ -1690,7 +1717,7 @@ async function abrir(id, seg, ya) {
       if (soloVende || ESTADOS_CADENCIA_APP.includes(d.ESTADO) || ['NO CAPTADA','CON OTRA INMO'].includes(d['ETAPA VENTA']) && !d['BUSCA TIPO']) return '';
       const vend = { CAPTAR:1, PRELISTING:1, ACM:3, 'EN VENTA':14 }[d['ETAPA VENTA']];
       const porEtapa = { OPCIONES:1, VISITAS:1, RESERVA:1 }[d['ETAPA COMPRA']];
-      const dias = !d['BUSCA TIPO'] && vend ? vend : porEtapa || ({ CALIENTE:1, TIBIO:4, FRIO:10 }[String(temp.valor() || d.TEMPERATURA || '').toUpperCase()] || 4);
+      const dias = !d['BUSCA TIPO'] && vend ? vend : porEtapa || nRitmo;
       const base = tipo.valor() || !d['ULT CONTACTO'] ? new Date() : new Date(aISO(d['ULT CONTACTO']) + 'T12:00');
       const x = new Date(base); x.setDate(x.getDate() + dias);
       const hoy = new Date(); return isoLocal(x < hoy ? hoy : x);
@@ -1711,7 +1738,6 @@ async function abrir(id, seg, ya) {
 
     pend = () => {
       const campos = {};
-      if (temp.valor() && temp.valor() !== String(d.TEMPERATURA || '').toUpperCase()) campos.TEMPERATURA = temp.valor();
       const t = tipo.valor(), habla = hablo.value.trim(), paso = proxTxt.value.trim();
       const x = { campos };
       if (habla && !t) x.suelto = habla;   // si pausás o archivás, se guarda como nota (no se pierde)
@@ -1736,11 +1762,7 @@ async function abrir(id, seg, ya) {
       else if (t && !x.proximo) x.error = 'Definí el próximo paso (cuándo) o elegí "Lo decide el CRM"';
       else if (x.proximo && x.proximo.fecha && !x.proximo.accion) x.error = 'Escribí cuál es el próximo paso';
       else if (paso && !x.proximo) x.error = 'Elegí cuándo es el próximo paso';
-      // Un paso tuyo calla al CRM hasta esa fecha: si queda más lejos que su ritmo, avisar antes de guardar
-      const tt = temp.valor() || String(d.TEMPERATURA || '').toUpperCase(), tope = RITMO_MAX[tt];
-      const dias = x.proximo && x.proximo.fecha ? Math.round((new Date(x.proximo.fecha + 'T12:00') - new Date(isoLocal(new Date()) + 'T12:00')) / 864e5) : 0;
-      if (tope && dias > tope) x.aviso = (d.NOMBRE || '').split(' - ')[0] + ' es ' + tt.toLowerCase() + ' (contacto cada ' + { CALIENTE:'1-2', TIBIO:'4-5', FRIO:'10-12' }[tt] + ' días) y le pusiste el próximo paso en ' + dias + ' días. '
-        + 'Hasta ese día el CRM no te lo va a mostrar.\n\nCancelar: lo cambio. Aceptar: guardar igual.';
+      // ponytail: sin aviso de "paso más lejos que su ritmo" (era por temperatura); "Más adelante" en Cartera es justamente eso
       return x;
     };
 
@@ -1765,7 +1787,7 @@ async function abrir(id, seg, ya) {
       (r.acms || []).map(a => a.link ? el('a', { cls:'btn ancho', style:'margin-top:8px', href:a.link, target:'_blank', rel:'noopener' }, 'Ver ACM · ' + a.fecha) : ''));
 
     return [
-      el('div', { style:'margin-bottom:8px' }, temp, el('div', { cls:'actual', style:'margin:6px 2px 0' }, linea)),
+      el('div', { cls:'actual', style:'margin:0 2px 8px' }, linea),
       sobre,
       botonesContacto,
       el('div', { cls:'card' }, el('h3', {}, 'Qué pasó'), tipo, el('div', { style:'margin-top:10px' }, hablo),
@@ -1783,8 +1805,7 @@ async function abrir(id, seg, ya) {
         el('div', { cls:'pregunta', style:'margin-top:6px' }, 'Si registrás algo en Qué pasó, el próximo paso es obligatorio (o "Lo decide el CRM"). Si cargaste la búsqueda en esta visita, Qué pasó y el próximo paso se completan solos.'),
         herramientas),
       compra ? el('details', { cls:'card' }, el('summary', { style:'cursor:pointer' }, el('h3', { style:'display:inline' }, 'Mandar opciones (' + mCompra.length + ' sin mandar)')), tarjetaOpciones(true)) : '',
-      msjs.length ? el('details', { cls:'card' }, el('summary', { style:'cursor:pointer' }, el('h3', { style:'display:inline' }, 'Mensajes')), tarjetaMensaje()) : '',
-      tarjetaArchivar()
+      msjs.length ? el('details', { cls:'card' }, el('summary', { style:'cursor:pointer' }, el('h3', { style:'display:inline' }, 'Mensajes')), tarjetaMensaje()) : ''
     ];
   };
   // Pausar / Archivar / Volver a Cartera, desde Contacto. Si escribiste Qué pasó, lo guarda primero (sin pedir próximo paso: deja de tener sentido).
@@ -1793,48 +1814,52 @@ async function abrir(id, seg, ya) {
     const nota = [x.nota, x.suelto ? 'Qué se habló: ' + x.suelto : '', extra].filter(Boolean).join('\n');
     if (x.accion || nota || Object.keys(x.campos || {}).length) await api('api_lote', id, x.campos || {}, nota, null, x.accion || null); };
   const nombreCorto = String(d.NOMBRE).split(' - ')[0];
-  const tarjetaArchivar = () => {
-    const pausado = d.ESTADO === 'EN PAUSA', archivado = d.ESTADO === 'DESCARTADO';
-    const volver = pausado || archivado ? el('div', { cls:'card' }, el('h3', {}, archivado ? 'Archivado' : 'Pausado'),
-      el('div', { cls:'actual', style:'margin-bottom:8px' }, archivado ? 'Motivo: ' + (d['MOTIVO DESCARTE'] || 'sin motivo') + '. No vuelve solo.'
-        : 'Vuelve a Hoy el ' + (d['PROX CONTACTO'] || '—') + (String(d['PROX ACCION'] || '').startsWith('Pausa: ') ? ' (' + d['PROX ACCION'].slice(7) + ')' : '') + '.'),
-      el('button', { cls:'btn pri ancho', onclick: async () => {
-        await guardarLoEscrito();
-        const nueva = await api('api_lote', id, {}, '', null, ['REACTIVAR', '', '']);
-        pend = null; toast(nombreCorto + ' volvió a la Cartera'); refrescar(); reabrir(nueva);
-      }}, 'Volver a la Cartera')) : '';
-    // Pausar: elegís el día; por defecto ~2 meses (45 días hábiles)
+  // Estado de la persona: debajo del nombre ("● Activo"). Tocarlo abre una hoja desde abajo con Activo · Pausar · Archivar; "Listo" aplica lo elegido.
+  const pausado = d.ESTADO === 'EN PAUSA', archivado = d.ESTADO === 'DESCARTADO';
+  const estadoTxt = archivado ? 'Archivado' : pausado ? 'Pausado hasta el ' + String(d['PROX CONTACTO'] || '—').slice(0, 5) : ({ NUEVO:'Nuevo', CLIENTE:'Cliente' }[d.ESTADO] || 'Activo');
+  const hojaEstado = () => {
+    let elegido = archivado ? 'archivar' : pausado ? 'pausar' : 'activo';
     const def = new Date(); def.setDate(def.getDate() + 63);
     const man = new Date(); man.setDate(man.getDate() + 1);
-    const dia = el('input', { type:'date', value: isoLocal(def), min: isoLocal(man) });
-    const para = el('input', { placeholder:'Para qué (opcional). Ej.: preguntarle si ya vendió', autocapitalize:'sentences' });
-    const pausar = el('details', { cls:'card' }, el('summary', { style:'cursor:pointer' }, el('h3', { style:'display:inline' }, pausado ? 'Cambiar la fecha de la pausa' : 'Pausar')),
-      el('div', { cls:'actual', style:'margin:8px 0' }, 'Sale de Cartera y de Hoy. Ese día vuelve a aparecer en Hoy para recontactarlo.'),
-      el('div', { cls:'grid2' }, dia, para),
-      el('button', { cls:'btn ancho', style:'margin-top:8px', onclick: async () => {
+    const dia = el('input', { type:'date', value: pausado && d['PROX CONTACTO'] ? aISO(d['PROX CONTACTO']) : isoLocal(def), min: isoLocal(man) });
+    const para = el('input', { placeholder:'Para qué (opcional)', autocapitalize:'sentences', value: pausado && String(d['PROX ACCION'] || '').startsWith('Pausa: ') ? d['PROX ACCION'].slice(7).replace(/^retomar$/, '') : '' });
+    const motivo = select(MOTIVOS, archivado && MOTIVOS.includes(d['MOTIVO DESCARTE']) ? d['MOTIVO DESCARTE'] : MOTIVOS[0]);
+    const notaA = el('input', { placeholder:'Nota (opcional)', autocapitalize:'sentences' });
+    const op = (k, titulo, ayuda, cls, ...campos) => el('div', { cls:'op3 ' + cls + (elegido === k ? ' on' : ''), 'data-k':k, onclick: () => { elegido = k; hoja.querySelectorAll('.op3').forEach(o => o.classList.toggle('on', o.dataset.k === k)); } },
+      el('div', { cls:'h' }, el('span', {}, titulo), el('small', {}, ayuda)), campos.length ? el('div', { cls:'grid2', style:'margin-top:8px' }, ...campos) : '');
+    const cerrarHoja = () => fondo.remove();
+    const listo = el('button', { cls:'btn pri ancho', style:'margin-top:4px', onclick: async () => {
+      const antes = archivado ? 'archivar' : pausado ? 'pausar' : 'activo';
+      let accion = null, msj = '';
+      if (elegido === 'activo') { if (antes !== 'activo') { accion = ['REACTIVAR', '', '']; msj = nombreCorto + ' volvió a la Cartera'; } }
+      else if (elegido === 'pausar') {
         if (!dia.value || dia.value <= isoLocal(new Date())) return toast('Elegí un día a partir de mañana', true);
-        await guardarLoEscrito();
-        const nueva = await api('api_lote', id, {}, '', null, ['PAUSAR', dia.value, para.value.trim()]);
-        pend = null; toast('Pausado hasta el ' + dia.value.split('-').reverse().join('/')); refrescar(); reabrir(nueva);
-      }}, 'Pausar'));
-    const motivo = select(MOTIVOS, MOTIVOS[0]);
-    const notaA = el('input', { placeholder:'Nota (opcional). Ej.: compró con otra inmobiliaria', autocapitalize:'sentences' });
-    const archivar = archivado ? '' : el('details', { cls:'card' }, el('summary', { style:'cursor:pointer' }, el('h3', { style:'display:inline;color:var(--alerta)' }, 'Archivar')),
-      el('div', { cls:'grid2', style:'margin-top:8px' }, motivo, el('button', { cls:'btn peligro', onclick: async () => {
+        accion = ['PAUSAR', dia.value, para.value.trim()]; msj = 'Pausado hasta el ' + dia.value.split('-').reverse().join('/');
+      } else if (antes !== 'archivar') {
         if (!confirm('¿Archivar a ' + nombreCorto + '? Motivo: ' + motivo.value)) return;
-        await guardarLoEscrito(notaA.value.trim() ? 'Archivado: ' + notaA.value.trim() : '');
-        const nueva = await api('api_lote', id, {}, '', null, ['DESCARTAR', motivo.value, '']);
-        pend = null; toast('Archivado'); refrescar(); reabrir(nueva);
-      }}, 'Archivar')), el('div', { style:'margin-top:8px' }, notaA),
-      el('div', { cls:'actual', style:'margin-top:8px' }, 'No vuelve solo. Queda en Hoy → "Archivados y pausados", abajo de todo, para revisarlo cuando quieras.'));
-    return [volver, pausar, archivar];
+        accion = ['DESCARTAR', motivo.value, '']; msj = 'Archivado';
+      }
+      if (!accion) return cerrarHoja();
+      listo.classList.add('ocupado');
+      try {
+        await guardarLoEscrito(elegido === 'archivar' && notaA.value.trim() ? 'Archivado: ' + notaA.value.trim() : '');
+        const nueva = await api('api_lote', id, {}, '', null, accion);
+        cerrarHoja(); pend = null; tocado(id); toast(msj); refrescar(); reabrir(nueva);
+      } catch (e) { listo.classList.remove('ocupado'); }
+    }}, 'Listo');
+    const hoja = el('div', { cls:'hoja', onclick: e => e.stopPropagation() }, el('div', { cls:'asa' }), el('h3', {}, '¿Cómo sigue ' + nombreCorto + '?'),
+      op('activo', '● Activo', 'está en Cartera y en Hoy', 'ac'),
+      op('pausar', 'Pausar', 'vuelve solo a Hoy ese día', '', dia, para),
+      op('archivar', 'Archivar', 'no vuelve solo', 'ar', motivo, notaA),
+      listo);
+    const fondo = el('div', { cls:'hoja-fondo', onclick: cerrarHoja }, hoja);
+    document.body.append(fondo);
   };
-
   // ── BUSQUEDA (compra)
   const segBusqueda = () => {
     const etapa = select(ETAPA_COMPRA, d['ETAPA COMPRA'], ETAPA_COMPRA_TXT);
     const f = formulario(d, CAMPOS_BUSQUEDA.filter(k => k !== 'BUSCA FORMA DE PAGO'), listas, ['BUSCA TIPO','BUSCA AMB MIN','BUSCA AMB MAX','BUSCA HASTA USD']);
-    // Calificación: todo junto acá (la temperatura está en Contacto y en Hoy)
+    // Calificación: todo junto acá
     const chips = {};
     const fCalif = formulario(d, ['FECHA LIMITE','MOTIVO LIMITE','HACE CUANTO BUSCA','OTRAS INMOS'], listas, ['HACE CUANTO BUSCA','OTRAS INMOS']);
     const prio = PRIO_PAGO[d['BUSCA FORMA DE PAGO']];
@@ -2002,7 +2027,7 @@ async function abrir(id, seg, ya) {
       el('div', { cls:'card' }, el('h3', {}, 'Datos de contacto'), con.nodo,
         el('div', { cls:'actual', style:'margin-top:10px' }, 'El nombre en tu agenda (y en WhatsApp) se actualiza solo al guardar el nombre, la búsqueda o la venta. ',
           el('a', { href:'#', style:'color:var(--verde-profundo);font-weight:600', onclick: async e => { e.preventDefault(); toast('Contactos de Google: ' + await api('api_contactoGoogle', id)); } }, 'Forzar ahora'))),
-      el('div', { cls:'actual', style:'margin:0 2px' }, 'Pausar y Archivar están en la solapa Contacto, abajo de todo.')
+      el('div', { cls:'actual', style:'margin:0 2px' }, 'Para pausar o archivar: tocá el estado, debajo del nombre.')
     ];
   };
 
@@ -2052,7 +2077,7 @@ async function abrir(id, seg, ya) {
         el('h1', {}, String(d.NOMBRE || '').split(' - ')[0]),
         el('button', { cls:'icono', 'aria-label':'Menú', icon:'burger', onclick: () => { armarMenu(); menu(true); } })),
       r.etiqueta.includes(' - ') ? el('div', { cls:'etiqueta' }, el('span', {}, r.etiqueta.split(' - ').slice(1).join(' - '))) : '',
-      el('div', { cls:'estado-linea' }, el('span', { cls:'pill' }, d.ESTADO || 'Sin estado'),
+      el('div', { cls:'estado-linea' }, el('button', { cls:'pill estado ' + (archivado ? 'ar' : pausado ? 'pa' : 'ac'), type:'button', onclick: hojaEstado }, (archivado || pausado ? '' : '● ') + estadoTxt + ' ▾'),
         d['ETAPA COMPRA'] ? el('span', { cls:'pill' }, 'Compra: ' + (ETAPA_C_TXT[d['ETAPA COMPRA']] || d['ETAPA COMPRA'])) : '',
         d['ETAPA VENTA'] ? el('span', { cls:'pill' }, 'Venta: ' + d['ETAPA VENTA']) : ''),
       dondeEsta(d, id),
