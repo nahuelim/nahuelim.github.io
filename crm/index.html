@@ -167,6 +167,7 @@
   .t .sug { font-size:14px; color:var(--verde-profundo); margin-top:2px; }
   .t .nota1 { font-size:13px; color:var(--tinta-suave); margin-top:6px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-style:italic; }
   .t .acc { display:flex; gap:8px; margin-top:12px; }
+  .t .acc.dos { display:grid; grid-template-columns:1fr 1fr; }
   .t .acc .btn { flex:1; min-height:48px; font-weight:600; font-size:15px; }
   .btn.ico, .t .acc .btn.ico, .fila > .btn.ico { flex:0 0 52px; padding:0; }
   /* Buscador general */
@@ -409,8 +410,8 @@
 <div id="cargando">Cargando</div>
 
 <script>
-const VERSION = '56';
-const COMPILACION = '56.0';   // cambia con cada ajuste de la app (sin cambiar Code.gs): se ve en Ajustes                               // tiene que coincidir con VERSION en Code.gs
+const VERSION = '57';
+const COMPILACION = '57.0';   // cambia con cada ajuste de la app (sin cambiar Code.gs): se ve en Ajustes                               // tiene que coincidir con VERSION en Code.gs
 const waUrl = (tel, texto) => 'https://wa.me/' + tel + (texto ? '?text=' + encodeURIComponent(texto) : '');   // abre la app de WhatsApp instalada
 const BLOQUEO_MIN = 60;                            // minutos en segundo plano antes de pedir Face ID de nuevo
 const LS = { url:'crm_url', key:'crm_key', cred:'crm_cred' };
@@ -696,7 +697,7 @@ function item(x, tag, o) {
     x.porque ? el('div', { cls:'porque' }, x.porque) : (x.accion ? el('div', { cls:'porque' }, [x.accion, x.prox].filter(Boolean).join(' · ')) : ''),
     x.jugada ? el('div', { cls:'sug' }, 'Sugerencia: ' + x.jugada) : '',
     x.nota ? el('div', { cls:'nota1' }, '“' + x.nota + '”') : '',
-    o.botones && o.botones.filter(Boolean).length ? el('div', { cls:'acc', onclick: e => e.stopPropagation() }, ...o.botones.filter(Boolean)) : '');
+    o.botones && o.botones.filter(Boolean).length ? el('div', { cls:'acc' + (o.dos ? ' dos' : ''), onclick: e => e.stopPropagation() }, ...o.botones.filter(Boolean)) : '');
 }
 // El mismo orden en todas las listas: forma de pago (P1 primero) → el que hace más que no hablan
 const ordenar = xs => xs.slice().sort((a, b) =>
@@ -736,16 +737,16 @@ function guardarPorDetras(pedido, msj) {
   pedido.then(() => { clearTimeout(recargaHoy); recargaHoy = setTimeout(() => { if (document.getElementById('tHoy').classList.contains('on')) verHoy(); }, 4000); })
     .catch(() => verHoy());
 }
-const bNoContesto = x => el('button', { cls:'btn', onclick: e => {
-  sacarDeHoy(e.currentTarget.closest('.t'), x.id);
-  guardarPorDetras(api('api_accion', x.id, 'LLAMADA_NO'), 'Registrado: no contestó');
+// Leads: sin orden de canales. Llamar y WhatsApp solo abren el chat; vos marcás: Hablamos (abre "¿Qué se habló?") o No contestó + por dónde.
+// WhatsApp cuenta como mensaje de la cadencia (el próximo usa el siguiente texto); Instagram solo como intento.
+const bNoContestoLead = x => el('button', { cls:'btn', onclick: e => {
+  const acc = e.currentTarget.parentNode, card = acc.closest('.t');
+  const marcar = (txt, pedido) => el('button', { cls:'btn', onclick: () => { sacarDeHoy(card, x.id); guardarPorDetras(pedido(), 'Registrado: no contestó (' + txt + ')'); } }, txt);
+  acc.classList.remove('dos');
+  acc.replaceChildren(marcar('Llamada', () => api('api_accion', x.id, 'LLAMADA_NO')),
+    marcar('WhatsApp', () => api('api_accion', x.id, 'MENSAJE', x.codigo + '-1', ((x.opciones || [])[0] || {}).texto || '')),
+    marcar('Instagram', () => api('api_accion', x.id, 'MENSAJE', 'Instagram', '')));
 }}, 'No contestó');
-// Leads: al tocar Llamar, la tarjeta pregunta qué pasó (Atendió abre la ficha con "Llamada" ya elegida)
-const bLlamarLead = x => x.wa ? el('button', { cls:'btn pri', icon:'tel', onclick: e => {
-  const acc = e.currentTarget.parentNode;
-  abrirExterno(waUrl(x.wa));
-  acc.replaceChildren(el('button', { cls:'btn pri', onclick: () => { sessionStorage.setItem('crm_atendio', x.id); abrir(x.id, 'contacto'); } }, 'Atendió'), bNoContesto(x));
-}}, 'Llamar') : '';
 // WhatsApp chico, solo ícono: abre el chat vacío (sirve aunque el contacto todavía no esté en la agenda)
 const bWaChico = tel => tel ? el('button', { cls:'btn sec ico', icon:'wa', 'aria-label':'Abrir WhatsApp', onclick: () => abrirExterno(waUrl(tel)) }) : '';
 const bAbrir = (x, t, pri) => el('button', { cls:'btn' + (pri ? ' pri' : ''), onclick: () => abrir(x.id, 'contacto') }, t);
@@ -938,9 +939,10 @@ function pintarHoy(r, viejo) {
   const yaHoy = x => x.intento > 0 && x.diasSin === 0;
   const leads = [].concat(L('llamar').filter(x => !yaHoy(x)).map(x => Object.assign({ _t:'llamar' }, x)), L('llamar').filter(yaHoy).map(x => Object.assign({ _t:'llamar' }, x)),
     L('mensajes').map(x => Object.assign({ _t:'msj' }, x)), L('atento').filter(x => x.tipo === 'calificar').map(x => Object.assign({ _t:'calif' }, x)));
-  sec('leads', 'Leads', 'llamar, mensajes y calificar', 'Ningún lead para hoy.', leads, x =>
-    x._t === 'llamar' ? item(x, '', { extra: yaHoy(x) ? el('div', { cls:'dato', style:'color:var(--dorado-oscuro);font-weight:600' }, 'Ya lo llamaste hoy: probá en otro horario') : '',
-      botones:[bLlamarLead(x), bNoContesto(x)] })
+  sec('leads', 'Leads', 'intentos y calificar', 'Ningún lead para hoy.', leads, x =>
+    x._t === 'llamar' ? item(x, '', { extra: [x.ultimo ? el('div', { cls:'dato' }, 'Último intento: ' + x.ultimo) : '',
+        yaHoy(x) ? el('div', { cls:'dato', style:'color:var(--dorado-oscuro);font-weight:600' }, 'Ya lo intentaste hoy: probá en otro horario o por otro canal') : ''].filter(Boolean),
+      dos: true, botones:[bLlamar(x), bWhatsApp(x), bAbrir(x, 'Hablamos', true), bNoContestoLead(x)] })
     : x._t === 'msj' ? filaEnvio(x)
     : item(x, 'Calificar', { botones:[bLlamar(x), bAbrir(x, 'Cargar búsqueda')] }));
   // Notas sueltas: lo que anotaste con el atajo y todavía no asignaste a nadie (se ordena acá; + para anotar)
@@ -1699,7 +1701,7 @@ async function abrir(id, seg, ya) {
     // "Lo decide el CRM": no queda un paso tuyo; Hoy lo vuelve a mostrar solo, según su ritmo
     const nRitmo = ritmoComp(d['BUSCA FORMA DE PAGO'], d['ETAPA COMPRA']);
     const explicaCRM = el('div', { cls:'pregunta', style:'display:none;margin-top:8px' },
-      ESTADOS_CADENCIA_APP.includes(d.ESTADO) ? 'No queda un paso tuyo: sigue la cadencia de llamadas y mensajes de los leads.'
+      ESTADOS_CADENCIA_APP.includes(d.ESTADO) ? 'No queda un paso tuyo: sigue la cadencia de intentos de los leads (10 en unos 15 días).'
       : d['ETAPA VENTA'] && !d['BUSCA TIPO'] ? 'No queda un paso tuyo: Hoy te lo vuelve a mostrar según la etapa de venta.'
       : 'No queda un paso tuyo: Hoy te lo vuelve a mostrar ' + (nRitmo === 1 ? 'todos los días' : 'cada ' + nRitmo + ' días') + ' (' + ritmoComoTxt(d['BUSCA FORMA DE PAGO'], d['ETAPA COMPRA']) + '), o antes si le debés opciones.');
     const mostrarCae = () => { const x = new Date(fecha.value + 'T12:00');
