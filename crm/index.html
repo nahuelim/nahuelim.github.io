@@ -167,7 +167,7 @@
   .t .sug { font-size:14px; color:var(--verde-profundo); margin-top:2px; }
   .t .nota1 { font-size:13px; color:var(--tinta-suave); margin-top:6px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-style:italic; }
   .t .acc { display:flex; gap:8px; margin-top:12px; }
-  .t .acc.dos { display:grid; grid-template-columns:1fr 1fr; }
+  .t .acc.lead .btn:not(.ico) { white-space:nowrap; padding-left:6px; padding-right:6px; }
   .t .acc .btn { flex:1; min-height:48px; font-weight:600; font-size:15px; }
   .btn.ico, .t .acc .btn.ico, .fila > .btn.ico { flex:0 0 52px; padding:0; }
   /* Buscador general */
@@ -411,7 +411,7 @@
 
 <script>
 const VERSION = '57';
-const COMPILACION = '57.0';   // cambia con cada ajuste de la app (sin cambiar Code.gs): se ve en Ajustes                               // tiene que coincidir con VERSION en Code.gs
+const COMPILACION = '57.1';   // cambia con cada ajuste de la app (sin cambiar Code.gs): se ve en Ajustes                               // tiene que coincidir con VERSION en Code.gs
 const waUrl = (tel, texto) => 'https://wa.me/' + tel + (texto ? '?text=' + encodeURIComponent(texto) : '');   // abre la app de WhatsApp instalada
 const BLOQUEO_MIN = 60;                            // minutos en segundo plano antes de pedir Face ID de nuevo
 const LS = { url:'crm_url', key:'crm_key', cred:'crm_cred' };
@@ -697,7 +697,7 @@ function item(x, tag, o) {
     x.porque ? el('div', { cls:'porque' }, x.porque) : (x.accion ? el('div', { cls:'porque' }, [x.accion, x.prox].filter(Boolean).join(' · ')) : ''),
     x.jugada ? el('div', { cls:'sug' }, 'Sugerencia: ' + x.jugada) : '',
     x.nota ? el('div', { cls:'nota1' }, '“' + x.nota + '”') : '',
-    o.botones && o.botones.filter(Boolean).length ? el('div', { cls:'acc' + (o.dos ? ' dos' : ''), onclick: e => e.stopPropagation() }, ...o.botones.filter(Boolean)) : '');
+    o.botones && o.botones.filter(Boolean).length ? el('div', { cls:'acc' + (o.acc ? ' ' + o.acc : ''), onclick: e => e.stopPropagation() }, ...o.botones.filter(Boolean)) : '');
 }
 // El mismo orden en todas las listas: forma de pago (P1 primero) → el que hace más que no hablan
 const ordenar = xs => xs.slice().sort((a, b) =>
@@ -742,7 +742,6 @@ function guardarPorDetras(pedido, msj) {
 const bNoContestoLead = x => el('button', { cls:'btn', onclick: e => {
   const acc = e.currentTarget.parentNode, card = acc.closest('.t');
   const marcar = (txt, pedido) => el('button', { cls:'btn', onclick: () => { sacarDeHoy(card, x.id); guardarPorDetras(pedido(), 'Registrado: no contestó (' + txt + ')'); } }, txt);
-  acc.classList.remove('dos');
   acc.replaceChildren(marcar('Llamada', () => api('api_accion', x.id, 'LLAMADA_NO')),
     marcar('WhatsApp', () => api('api_accion', x.id, 'MENSAJE', x.codigo + '-1', ((x.opciones || [])[0] || {}).texto || '')),
     marcar('Instagram', () => api('api_accion', x.id, 'MENSAJE', 'Instagram', '')));
@@ -942,7 +941,9 @@ function pintarHoy(r, viejo) {
   sec('leads', 'Leads', 'intentos y calificar', 'Ningún lead para hoy.', leads, x =>
     x._t === 'llamar' ? item(x, '', { extra: [x.ultimo ? el('div', { cls:'dato' }, 'Último intento: ' + x.ultimo) : '',
         yaHoy(x) ? el('div', { cls:'dato', style:'color:var(--dorado-oscuro);font-weight:600' }, 'Ya lo intentaste hoy: probá en otro horario o por otro canal') : ''].filter(Boolean),
-      dos: true, botones:[bLlamar(x), bWhatsApp(x), bAbrir(x, 'Hablamos', true), bNoContestoLead(x)] })
+      botones:[x.wa ? el('button', { cls:'btn pri ico', icon:'tel', 'aria-label':'Llamar', onclick: () => abrirExterno(waUrl(x.wa)) }) : '',
+        x.wa ? el('button', { cls:'btn sec ico', icon:'wa', 'aria-label':'WhatsApp', onclick: () => abrirExterno(waUrl(x.wa, ((x.opciones || [])[0] || {}).texto)) }) : '',
+        bAbrir(x, 'Hablamos', true), bNoContestoLead(x)], acc:'lead' })
     : x._t === 'msj' ? filaEnvio(x)
     : item(x, 'Calificar', { botones:[bLlamar(x), bAbrir(x, 'Cargar búsqueda')] }));
   // Notas sueltas: lo que anotaste con el atajo y todavía no asignaste a nadie (se ordena acá; + para anotar)
@@ -970,15 +971,17 @@ function pintarHoy(r, viejo) {
 // ─── Cartera: con quién estás trabajando ───
 // Cartera = la cartera activa: vendedores (Rol Vende, solapa Venta o etapa de venta) y compradores (sabés qué buscan).
 // Los leads sin búsqueda no van acá: están en Hoy → Leads. Agrupada por etapa, vendedores primero; una fila por persona.
+// Comprador: tiene búsqueda o etapa de compra, o ya hablaste (no es un lead en cadencia) y no vende. Así entra quien visitó sin búsqueda cargada.
+const compra = x => x.comprador || !!x.etapaC || (!x.vendedor && x.estado !== 'NUEVO');
 const GRUPOS_CARTERA = [
   ['Vendedores · Captar', x => x.vendedor && ['', 'CAPTAR'].includes(x.etapa || '')],
   ['Vendedores · No captada / Con otra', x => ['NO CAPTADA', 'CON OTRA INMO'].includes(x.etapa)],
   ['Vendedores · Prelisting / ACM', x => ['PRELISTING', 'ACM'].includes(x.etapa)],
   ['Vendedores · En venta', x => ['EN PUBLICACION', 'EN VENTA', 'RESERVA'].includes(x.etapa)],
-  ['Compradores · Buscando', x => x.comprador && !x.etapaC],
-  ['Compradores · Opciones enviadas', x => x.comprador && x.etapaC === 'OPCIONES'],
-  ['Compradores · Visita', x => x.comprador && x.etapaC === 'VISITAS'],
-  ['Compradores · Reserva', x => x.comprador && x.etapaC === 'RESERVA']];
+  ['Compradores · Buscando', x => compra(x) && !x.etapaC],
+  ['Compradores · Opciones enviadas', x => compra(x) && x.etapaC === 'OPCIONES'],
+  ['Compradores · Visita', x => compra(x) && x.etapaC === 'VISITAS'],
+  ['Compradores · Reserva', x => compra(x) && x.etapaC === 'RESERVA']];
 const enCartera = x => GRUPOS_CARTERA.some(g => g[1](x));
 const sinPaso = x => !x.vuelveFecha;
 const FILTROS = [['todos', 'Todos', () => true], ['vend', 'Venden', x => GRUPOS_CARTERA.slice(0, 4).some(g => g[1](x))], ['comp', 'Compran', x => GRUPOS_CARTERA.slice(4).some(g => g[1](x))],
@@ -2106,7 +2109,7 @@ function dondeEsta(d, id) {
   const x = { nuevo: d.ESTADO === 'NUEVO', comprador: !!(d['BUSCA TIPO'] || d['BUSCA BARRIOS']), etapaC: d['ETAPA COMPRA'] || '', etapa,
     vendedor: !!(d['VENDE TIPO'] || (etapa && etapa !== 'VENDIDA') || ['VENTA','PARTE DE PAGO'].includes(d['BUSCA FORMA DE PAGO']) || ['VENDEDOR','AMBOS'].includes(d.ROL)) };
   const fuera = { 'EN PAUSA':'no (pausado' + (prox ? ' hasta el ' + prox.slice(0, 5) : '') + ')', DESCARTADO:'no (archivado)' }[d.ESTADO] || (d.ESTADO === 'CLIENTE' && (!etapa || etapa === 'VENDIDA') ? 'no (cliente)' : '');
-  const cartera = fuera || GRUPOS_CARTERA.filter(g => g[1](x)).map(g => g[0]).join(' y ') || (d.ESTADO === 'NUEVO' || !x.comprador ? 'no (lead: está en Hoy → Leads)' : 'no');
+  const cartera = fuera || GRUPOS_CARTERA.filter(g => g[1](x)).map(g => g[0]).join(' y ') || (d.ESTADO === 'NUEVO' || !compra(x) ? 'no (lead: está en Hoy → Leads)' : 'no');
   return el('div', { cls:'donde' }, 'Hoy: ', el('b', {}, enHoy), ' · Cartera: ', el('b', {}, cartera));
 }
 
