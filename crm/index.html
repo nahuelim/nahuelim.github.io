@@ -410,7 +410,7 @@
 
 <script>
 const VERSION = '55';
-const COMPILACION = '55.0';   // cambia con cada ajuste de la app (sin cambiar Code.gs): se ve en Ajustes                               // tiene que coincidir con VERSION en Code.gs
+const COMPILACION = '55.1';   // cambia con cada ajuste de la app (sin cambiar Code.gs): se ve en Ajustes                               // tiene que coincidir con VERSION en Code.gs
 const waUrl = (tel, texto) => 'https://wa.me/' + tel + (texto ? '?text=' + encodeURIComponent(texto) : '');   // abre la app de WhatsApp instalada
 const BLOQUEO_MIN = 60;                            // minutos en segundo plano antes de pedir Face ID de nuevo
 const LS = { url:'crm_url', key:'crm_key', cred:'crm_cred' };
@@ -1037,7 +1037,7 @@ function tarjetaCartera(x) {
     el('div', { cls:'f1' }, el('span', { cls:'nom' }, String(x.nombre).split(' - ')[0]), el('span', { cls:'dias' + (frio ? ' rojo' : '') }, cuando)),
     que ? el('div', { cls:'que' }, que) : '',
     pasoTxt ? el('div', { cls:'ult' }, pasoTxt) : '',
-    el('div', { cls:'px' + (!vf || (dias < 0 && !crm) ? ' rojo' : '') }, sigue));
+    el('div', { cls:'px' + (!vf ? ' rojo' : '') }, sigue));
 }
 
 function verBuscar() {
@@ -1052,19 +1052,17 @@ function verBuscar() {
     chips.replaceChildren(...FILTROS.map(([k, txt, fn]) => el('button', { cls:'chip seg' + (k === filtro ? ' on' : '') + (k === 'sin' ? ' rojo' : ''), type:'button',
       onclick: () => { filtro = k; sessionStorage.setItem('crm_filtro', k); pintar(); } }, txt, el('em', {}, activos.filter(fn).length))));
     const f = FILTROS.find(x => x[0] === filtro)[2];
-    // Dos grupos por fecha: Esta semana (próximo paso dentro de 7 días, atrasado o sin paso) y Más adelante (plegado).
-    // Orden: sin paso y atrasado arriba, después por fecha.
-    const tope = (() => { const d = new Date(); d.setDate(d.getDate() + 6); return isoLocal(d); })();
-    const orden = (a, b) => (aISO(a.vuelveFecha || '') || '0') < (aISO(b.vuelveFecha || '') || '0') ? -1 : 1;
-    const xs = activos.filter(f).sort(orden);
-    const semana = xs.filter(x => !x.vuelveFecha || aISO(x.vuelveFecha) <= tope), despues = xs.filter(x => !semana.includes(x));
+    // Tu cartera de ahora, por etapa (vendedores primero). Lo atrasado se resuelve en Hoy; acá es info, no alarma.
+    // Una tarjeta por persona: va al primer grupo que le corresponde. Dentro del grupo, el último que hablaste arriba.
+    const xs = activos.filter(f).sort((a, b) => (a.diasSin ?? 1e9) - (b.diasSin ?? 1e9));
+    const grupos = GRUPOS_CARTERA.map(([t]) => [t, []]);
+    xs.forEach(x => grupos[GRUPOS_CARTERA.findIndex(g => g[1](x))][1].push(x));
     // Pausados y Archivados: plegados, con el día que vuelven o el motivo
     const fuera = (titulo, ayuda, ys, dato) => plegado(titulo, ys.length, ayuda, () => ys.map(x => filaCartera(Object.assign({}, x, { vuelve: '' }), null, el('div', { cls:'dato' }, dato(x)))),
       el('div', { cls:'actual', style:'margin:4px 2px 8px' }, 'Para que vuelva a la Cartera: abrilo y tocá su estado, arriba.'));
     res.replaceChildren(
-      el('div', { cls:'sep-c' }, 'Esta semana', el('span', {}, semana.length)),
-      ...(semana.length ? semana.map(tarjetaCartera) : [el('div', { cls:'vacio' }, 'Nadie esta semana en este filtro.')]),
-      despues.length ? plegado('Más adelante', despues.length, 'pasos después del ' + tope.slice(8, 10) + '/' + tope.slice(5, 7), () => despues.map(tarjetaCartera)) : '',
+      ...(xs.length ? grupos.filter(g => g[1].length).flatMap(([t, ys]) => [el('div', { cls:'sep-c' }, t, el('span', {}, ys.length)), ...ys.map(tarjetaCartera)])
+        : [el('div', { cls:'vacio' }, 'Nadie en este filtro.')]),
       datos.pausados ? fuera('Pausados', 'vuelven solos a Hoy', datos.pausados, x => 'Vuelve el ' + String(x.vuelve).slice(0, 5) + (x.para && x.para !== 'retomar' ? ' · ' + x.para : '')) : '',
       datos.archivados ? fuera('Archivados', 'no vuelven solos', datos.archivados, x => (x.motivo || 'Sin motivo') + (x.desde ? ' · desde ' + x.desde.slice(0, 5) : '')) : '');
   };
