@@ -16,7 +16,7 @@ h1{color:var(--crema);font-size:20px;margin:0 0 4px}.sub{color:var(--dorado);mar
 .tabs{background:var(--tinta);display:flex;padding:8px 0 14px}.tabs div{flex:1;text-align:center;color:var(--crema);font-size:12px}.tabs .on{color:var(--dorado);font-weight:700}
 .tabs i{display:block;font-style:normal;font-size:18px}
 .pulso{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:12px}
-.pulso div{background:var(--blanco);border:1px solid var(--linea);border-radius:12px;padding:7px 4px;text-align:center;font-size:11px;color:var(--suave)}
+.pulso div{text-transform:uppercase;font-size:10px;letter-spacing:.04em;line-height:1.25;background:var(--blanco);border:1px solid var(--linea);border-radius:12px;padding:7px 4px;text-align:center;font-size:11px;color:var(--suave)}
 .pulso b{display:block;font-size:20px;color:var(--tinta)}.pulso .r b{color:var(--alerta)}
 .sep{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--suave);margin:14px 2px 6px;display:flex;justify-content:space-between}
 .item{background:var(--blanco);border:1px solid var(--linea);border-radius:14px;padding:10px 12px;margin-bottom:8px}
@@ -57,12 +57,12 @@ label{font-size:12px;color:var(--suave);display:block;margin:8px 0 4px}
 <p class="sub">Datos inventados. Solo para discutir: no es la app real.</p>
 <div class="pantallas">
 
-<div><p class="cap"><b>1 · Hoy.</b> Igual que antes, con otros nombres: <b>Esta semana</b> y <b>Notas sueltas</b>. Sin temperatura.</p>
+<div><p class="cap"><b>1 · Hoy.</b> Números en mayúscula, dos palabras en dos líneas. Sin temperatura.</p>
 <div class="tel">
  <div class="top"><span class="logo">NL</span><span class="f">Viernes 11/12</span><span>☰</span></div>
  <div class="busca"><div>Buscar personas, propiedades o notas</div></div>
  <div class="body">
-  <div class="pulso"><div class="r"><b>3</b>atrasados</div><div><b>7</b>hoy</div><div><b>18</b>esta semana</div><div><b>2</b>notas sueltas</div></div>
+  <div class="pulso"><div class="r"><b>3</b>pasos<br>atrasados</div><div><b>7</b>para<br>hoy</div><div><b>18</b>esta<br>semana</div><div><b>2</b>notas<br>sueltas</div></div>
   <div class="sep">Para hoy <span>atrasado primero</span></div>
   <div class="item"><div class="n">Laura G. <span class="tag">hace 2 días</span></div><div class="t">Mandarle el ACM corregido · Depto 3 amb Belgrano</div><div class="bt"><div class="btn">Llamar</div><div class="btn s">Abrir</div></div></div>
   <div class="item"><div class="n">Martín R. <span class="tag v">opciones</span></div><div class="t">Ya sabés qué busca y no le mandaste opciones · PH 3 amb, cash</div><div class="bt"><div class="btn">Ver 4 matches</div><div class="btn s">Abrir</div></div></div>
@@ -75,18 +75,19 @@ label{font-size:12px;color:var(--suave);display:block;margin:8px 0 4px}
  <div class="tabs"><div><i>▦</i>Cartera</div><div class="on"><i>◷</i>Hoy</div><div><i>⊕</i>Nuevo</div></div>
 </div></div>
 
-<div><p class="cap"><b>2 · Cartera.</b> Filtros en 4 casillas, sin scroll lateral. Cada tarjeta, 3 líneas: <b>qué</b> busca o vende, <b>qué pasó</b> la última vez, <b>qué sigue</b>. Los pausados y archivados, en una línea discreta al final.</p>
+<div><p class="cap"><b>2 · Cartera.</b> Filtros en 4 casillas, sin scroll lateral. Arriba a la derecha, cuándo hablaron. Después: <b>qué</b> busca o vende, <b>qué pasó</b>, <b>qué sigue</b>. Pausados y Archivados, plegados como Más adelante.</p>
 <div class="tel">
  <div class="top"><span class="logo">NL</span><span class="f">Viernes 11/12</span><span>☰</span></div>
  <div class="busca"><div>Buscar personas, propiedades o notas</div></div>
  <div class="body">
   <div class="grid4"><div class="on"><b>31</b>Todos</div><div><b>12</b>Venden</div><div><b>19</b>Compran</div><div><b>2</b>Sin paso</div></div>
   <div class="sep">Esta semana · 18</div>
-  <div class="item c3"><div class="n">Laura G. <small>Vende · ACM</small></div><div class="que">Depto 3 amb · Cabildo 2300, Belgrano</div><div class="ult">Hace 4 días · Llamada: quiere bajar a USD 185k</div><div class="px r">Atrasado 2 días → mandarle el ACM corregido</div></div>
-  <div class="item c3"><div class="n">Martín R. <small>Compra · buscando · cash</small></div><div class="que">PH 3 amb · Villa Urquiza, Coghlan · hasta USD 160k</div><div class="ult">Ayer · Llamada: me contó su búsqueda</div><div class="px">Hoy → mandarle opciones (4 matches)</div></div>
-  <div class="item c3"><div class="n">Carlos M. <small>Compra · visitas · crédito</small></div><div class="que">Depto 2 amb · Palermo · hasta USD 120k</div><div class="ult">Hace 2 días · WhatsApp: le gustó Gorriti</div><div class="px">Lun 14 · 11:00 → visita Gorriti 4500</div></div>
+  <div class="item c3"><div class="n">Laura G. <small>hace 4 días</small></div><div class="que">Vende · ACM · Depto 3 amb, Cabildo 2300</div><div class="ult">Llamada: quiere bajar a USD 185k</div><div class="px r">Atrasado 2 días → mandarle el ACM corregido</div></div>
+  <div class="item c3"><div class="n">Martín R. <small>ayer</small></div><div class="que">Compra · cash · PH 3 amb, V. Urquiza, hasta 160k</div><div class="ult">Llamada: me contó su búsqueda</div><div class="px">Hoy → mandarle opciones (4 matches)</div></div>
+  <div class="item c3"><div class="n">Carlos M. <small>hace 2 días</small></div><div class="que">Compra · crédito · Depto 2 amb, Palermo, hasta 120k</div><div class="ult">WhatsApp: le gustó Gorriti</div><div class="px">Lun 14 · 11:00 → visita Gorriti 4500</div></div>
   <details><summary>Más adelante · 11 <small>pasos después del 18/12</small></summary></details>
-  <div class="pie">7 pausados · 4 archivados · <u>ver</u></div>
+  <details><summary>Pausados · 7 <small>vuelven solos a Hoy</small></summary></details>
+  <details><summary>Archivados · 4 <small>no vuelven solos</small></summary></details>
  </div>
  <div class="tabs"><div class="on"><i>▦</i>Cartera</div><div><i>◷</i>Hoy</div><div><i>⊕</i>Nuevo</div></div>
 </div></div>
@@ -110,6 +111,6 @@ label{font-size:12px;color:var(--suave);display:block;margin:8px 0 4px}
 </div>
 <ul class="leyenda">
 <li><b>Esta semana / Más adelante:</b> los dos grupos de Cartera se definen por fecha (próximo paso dentro de 7 días o después). No dependen de la temperatura.</li>
-<li><b>Sin temperatura:</b> el ritmo de "Lo decide el CRM" pasaría a salir de la forma de pago y la etapa, que ya cargás.</li>
+<li><b>Sin temperatura:</b> ritmo de "Lo decide el CRM" según forma de pago y etapa (a definir).</li>
 </ul>
 </body></html>
