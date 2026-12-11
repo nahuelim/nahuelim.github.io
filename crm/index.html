@@ -410,8 +410,8 @@
 <div id="cargando">Cargando</div>
 
 <script>
-const VERSION = '57';
-const COMPILACION = '57.1';   // cambia con cada ajuste de la app (sin cambiar Code.gs): se ve en Ajustes                               // tiene que coincidir con VERSION en Code.gs
+const VERSION = '58';
+const COMPILACION = '58.0';   // cambia con cada ajuste de la app (sin cambiar Code.gs): se ve en Ajustes                               // tiene que coincidir con VERSION en Code.gs
 const waUrl = (tel, texto) => 'https://wa.me/' + tel + (texto ? '?text=' + encodeURIComponent(texto) : '');   // abre la app de WhatsApp instalada
 const BLOQUEO_MIN = 60;                            // minutos en segundo plano antes de pedir Face ID de nuevo
 const LS = { url:'crm_url', key:'crm_key', cred:'crm_cred' };
@@ -971,8 +971,8 @@ function pintarHoy(r, viejo) {
 // ─── Cartera: con quién estás trabajando ───
 // Cartera = la cartera activa: vendedores (Rol Vende, solapa Venta o etapa de venta) y compradores (sabés qué buscan).
 // Los leads sin búsqueda no van acá: están en Hoy → Leads. Agrupada por etapa, vendedores primero; una fila por persona.
-// Comprador: tiene búsqueda o etapa de compra, o ya hablaste (no es un lead en cadencia) y no vende. Así entra quien visitó sin búsqueda cargada.
-const compra = x => x.comprador || !!x.etapaC || (!x.vendedor && x.estado !== 'NUEVO');
+// Comprador: tiene búsqueda o etapa de compra (visitar pasa la etapa a Visitas: entra aunque no tenga la búsqueda cargada). Un lead con el que solo hablaste no.
+const compra = x => x.comprador || !!x.etapaC;
 const GRUPOS_CARTERA = [
   ['Vendedores · Captar', x => x.vendedor && ['', 'CAPTAR'].includes(x.etapa || '')],
   ['Vendedores · No captada / Con otra', x => ['NO CAPTADA', 'CON OTRA INMO'].includes(x.etapa)],
