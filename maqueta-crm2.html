@@ -302,7 +302,7 @@ function expOpc(x) {
     <div class="linea"><label>COINCIDEN CON SU BÚSQUEDA · tocá para sacar o poner</label></div>
     <div class="props">${P.map(p => `<div class="prop on" onclick="this.classList.toggle('on');armar(this)"><div class="tilde">✓</div><div class="foto">FOTO</div>
       <div class="info"><b>${p[0]}</b><span>${p[1]}</span><span class="precio">${p[2]}</span></div>
-      <div class="links"><a onclick="event.stopPropagation();toast('Abre la ficha en otra pestaña')">Ver ficha ↗</a><a class="no" onclick="event.stopPropagation();const c=this.closest('.prop');c.classList.remove('on');c.classList.add('fuera');armar(c);toast('Listo, no se la vuelvo a sugerir')">No le sirve</a></div></div>`).join('')}</div>
+      <div class="links"><a onclick="event.stopPropagation();toast('Abre la ficha en otra pestaña')">Ver ficha ↗</a><a class="no" onclick="event.stopPropagation();const c=this.closest('.prop');c.classList.remove('on');c.classList.add('fuera');armar(c);toast('Fuera de este envío')">No la mando</a></div></div>`).join('')}</div>
     <div class="agregar"><input placeholder="¿Encontraste otra en un portal? Pegá el link"><button class="b" onclick="toast('Abre el generador con ese link; al publicarse, se suma acá')">Pasar por el generador</button></div>
     <div class="linea"><label>MENSAJE LISTO</label></div>
     <div class="msgbox" contenteditable="true" data-nom="${x.n.split(' ')[0]}"></div>
