@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Maqueta CRM · PC</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  /* Maqueta: datos inventados. Mismos colores y letra que la app. */
+  :root { --crema:#F7F4EC; --blanco:#fff; --verde-claro:#E3EEE9; --linea:#E6E0D2; --linea2:#DDD6C6; --tinta:#14231D; --suave:#5A635E; --tenue:#8A918C;
+    --verde:#006A4E; --vp:#005941; --dorado:#BEAF87; --dorado-o:#5B4700; --rojo:#9B2A1C; --rojo-f:#F6E3E0; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:Inter, system-ui, sans-serif; background:var(--crema); color:var(--tinta); font-size:14px; }
+  button, input, select, textarea { font:inherit; color:inherit; }
+  svg { width:18px; height:18px; }
+
+  /* ── Menú al costado ── */
+  .side { position:fixed; inset:0 auto 0 0; width:232px; background:var(--tinta); color:var(--crema); display:flex; flex-direction:column; padding:20px 14px; }
+  .logo { display:flex; align-items:center; gap:10px; padding:0 8px 18px; }
+  .logo b { width:34px; height:34px; border:1.5px solid var(--dorado); color:var(--dorado); display:grid; place-items:center; font-size:14px; letter-spacing:.04em; }
+  .logo span { font-weight:600; font-size:15px; }
+  .buscar { display:flex; align-items:center; gap:8px; background:rgba(247,244,236,.08); border-radius:10px; padding:9px 12px; color:rgba(247,244,236,.6); margin-bottom:18px; font-size:13px; }
+  .buscar kbd { margin-left:auto; font-size:11px; border:1px solid rgba(247,244,236,.25); border-radius:4px; padding:0 5px; }
+  .nav { display:flex; flex-direction:column; gap:2px; }
+  .nav button { all:unset; cursor:pointer; display:flex; align-items:center; gap:12px; padding:10px 12px; border-radius:10px; color:rgba(247,244,236,.72); font-weight:500; }
+  .nav button:hover { background:rgba(247,244,236,.06); color:var(--crema); }
+  .nav button.on { background:rgba(190,175,135,.16); color:var(--crema); }
+  .nav button.on svg { color:var(--dorado); }
+  .nav em { margin-left:auto; font-style:normal; font-size:12px; font-weight:600; background:rgba(247,244,236,.12); border-radius:999px; padding:1px 8px; }
+  .nav em.rojo { background:#B3402F; color:#fff; }
+  .nav .sep { height:1px; background:rgba(247,244,236,.1); margin:10px 6px; }
+  .side .pie { margin-top:auto; display:flex; flex-direction:column; gap:8px; }
+  .nuevo { all:unset; cursor:pointer; text-align:center; background:var(--dorado); color:var(--tinta); font-weight:700; border-radius:10px; padding:11px; }
+  .ext { font-size:11px; opacity:.6; margin-left:4px; }
+
+  /* ── Contenido ── */
+  main { margin-left:232px; padding:28px 40px 80px; }
+  .vista { display:none; max-width:1180px; } .vista.on { display:block; }
+  .cab { display:flex; align-items:baseline; gap:14px; margin-bottom:20px; }
+  .cab h1 { margin:0; font-size:26px; letter-spacing:-.01em; }
+  .cab .fecha { color:var(--suave); }
+  .cab .der { margin-left:auto; display:flex; gap:8px; }
+
+  .kpis { display:grid; grid-template-columns:repeat(4, 1fr); gap:12px; margin-bottom:28px; }
+  .kpi { all:unset; cursor:pointer; background:var(--blanco); border:1px solid var(--linea); border-radius:14px; padding:14px 18px; }
+  .kpi b { display:block; font-size:28px; font-weight:700; line-height:1.1; }
+  .kpi span { font-size:11px; font-weight:700; letter-spacing:.09em; color:var(--suave); }
+  .kpi.rojo { border-color:#E8C3BC; background:#FCF4F2; } .kpi.rojo b, .kpi.rojo span { color:var(--rojo); }
+
+  .grupo { display:flex; align-items:center; gap:10px; margin:22px 4px 8px; font-size:12px; font-weight:700; letter-spacing:.09em; text-transform:uppercase; color:var(--suave); }
+  .grupo.rojo { color:var(--rojo); }
+  .grupo i { font-style:normal; background:var(--linea); color:var(--tinta); border-radius:999px; padding:1px 8px; letter-spacing:0; }
+  .grupo.rojo i { background:var(--rojo-f); color:var(--rojo); }
+  .grupo .ayuda { margin-left:auto; text-transform:none; letter-spacing:0; font-weight:500; color:var(--tenue); }
+
+  .lista { background:var(--blanco); border:1px solid var(--linea); border-radius:14px; overflow:hidden; }
+  .fila { display:grid; grid-template-columns:minmax(220px, 1.3fr) minmax(220px, 1.4fr) 170px auto; gap:20px; align-items:center; padding:14px 18px; border-top:1px solid var(--linea); cursor:pointer; position:relative; }
+  .fila:first-child { border-top:0; }
+  .fila:hover { background:#FBFAF6; }
+  .fila.sel { background:#F3F7F5; }
+  .fila::before { content:''; position:absolute; left:0; top:12px; bottom:12px; width:3px; border-radius:0 3px 3px 0; background:var(--banda, transparent); }
+  .fila.atr { --banda:var(--rojo); }
+  .quien b { display:block; font-size:15px; font-weight:600; }
+  .quien small { display:block; color:var(--suave); margin-top:2px; font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .toca b { display:block; font-weight:600; font-size:15px; color:var(--vp); }
+  .toca small { display:block; color:var(--tenue); font-size:12.5px; margin-top:2px; }
+  .atr .toca b { color:var(--rojo); }
+  .ult { color:var(--suave); font-size:13px; }
+  .ult b { display:block; font-weight:500; color:var(--tinta); }
+  .ult .rojo { color:var(--rojo); font-weight:600; }
+  .acc { display:flex; gap:6px; justify-content:flex-end; }
+  .ico { all:unset; cursor:pointer; width:36px; height:36px; display:grid; place-items:center; border-radius:10px; color:var(--vp); background:var(--verde-claro); }
+  .ico:hover { background:#D3E5DC; }
+  .b { all:unset; cursor:pointer; padding:0 14px; height:36px; display:inline-flex; align-items:center; gap:6px; border-radius:10px; font-weight:600; font-size:13.5px; border:1px solid var(--linea2); background:var(--blanco); white-space:nowrap; }
+  .b:hover { border-color:var(--suave); }
+  .b.pri { background:var(--vp); border-color:var(--vp); color:var(--crema); }
+  .b.pri:hover { background:#004a36; }
+  .b.chico { height:30px; padding:0 10px; font-size:12.5px; }
+  /* Un solo botón fuerte a la vista: el de la fila donde estás */
+  .fila:hover .b.princ, .fila.abierta .b.princ, .tabla tr:hover .b.princ { background:var(--vp); border-color:var(--vp); color:var(--crema); }
+  .ico.sutil { background:transparent; color:var(--suave); } .fila:hover .ico.sutil, .tabla tr:hover .ico.sutil { background:var(--verde-claro); color:var(--vp); }
+
+  /* ── Registrar en la fila ── */
+  .reg { display:none; grid-column:1 / -1; background:var(--crema); border:1px solid var(--linea); border-radius:12px; padding:16px; margin-top:4px; cursor:default; }
+  .fila.abierta { background:#FBFAF6; }
+  .fila.abierta .reg { display:grid; grid-template-columns:1fr 1fr; gap:16px 24px; }
+  .reg label { display:block; font-size:11px; font-weight:700; letter-spacing:.09em; color:var(--suave); margin-bottom:8px; }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; }
+  .chip { all:unset; cursor:pointer; padding:6px 12px; border-radius:999px; border:1px solid var(--linea2); background:var(--blanco); font-size:13px; font-weight:500; }
+  .chip.on { background:var(--vp); border-color:var(--vp); color:var(--crema); }
+  .chip.no.on { background:var(--suave); border-color:var(--suave); }
+  .reg textarea, .reg input { width:100%; border:1px solid var(--linea2); border-radius:10px; padding:9px 12px; background:var(--blanco); resize:none; }
+  .reg textarea { height:64px; }
+  .reg .prox { display:flex; gap:8px; margin-top:8px; }
+  .reg .prox input:first-child { flex:1; }
+  .reg .prox input[type=time] { width:110px; }
+  .reg .pie { grid-column:1 / -1; display:flex; align-items:center; gap:10px; border-top:1px solid var(--linea); padding-top:14px; }
+  .reg .pie .otros { display:flex; gap:14px; font-size:13px; }
+  .reg .pie .otros a { color:var(--suave); text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
+  .reg .pie .der { margin-left:auto; display:flex; gap:8px; align-items:center; }
+  .reg .pie kbd { font-size:11px; color:var(--tenue); }
+
+  /* ── Leads ── */
+  .filtros { display:flex; gap:8px; margin-bottom:14px; align-items:center; }
+  .filtros .chip em { font-style:normal; font-weight:700; margin-left:4px; }
+  .filtros .chip.rojo { color:var(--rojo); border-color:#E8C3BC; }
+  .filtros .chip.rojo.on { background:var(--rojo); border-color:var(--rojo); color:#fff; }
+  .masa { display:none; align-items:center; gap:10px; background:var(--tinta); color:var(--crema); border-radius:12px; padding:8px 10px 8px 16px; margin-bottom:10px; }
+  .masa.on { display:flex; }
+  .masa .b { background:transparent; color:var(--crema); border-color:rgba(247,244,236,.3); height:32px; }
+  .tabla { width:100%; border-collapse:separate; border-spacing:0; background:var(--blanco); border:1px solid var(--linea); border-radius:14px; overflow:hidden; }
+  .tabla th { text-align:left; font-size:11px; font-weight:700; letter-spacing:.09em; text-transform:uppercase; color:var(--suave); padding:12px 14px; border-bottom:1px solid var(--linea); background:#FBFAF6; }
+  .tabla td { padding:12px 14px; border-top:1px solid var(--linea); vertical-align:middle; }
+  .tabla tr:first-child td { border-top:0; }
+  .tabla tr.sep td { background:#FBFAF6; font-size:11px; font-weight:700; letter-spacing:.09em; text-transform:uppercase; color:var(--suave); padding:9px 14px; }
+  .tabla tr.sep td i { font-style:normal; background:var(--linea); color:var(--tinta); border-radius:999px; padding:1px 7px; margin-left:6px; letter-spacing:0; }
+  .tabla tbody tr:not(.sep):hover td { background:#FBFAF6; }
+  .tabla input[type=checkbox] { width:16px; height:16px; accent-color:var(--vp); }
+  .puntos { display:flex; gap:3px; align-items:center; }
+  .puntos i { width:8px; height:8px; border-radius:50%; background:var(--linea); }
+  .puntos i.h { background:var(--vp); }
+  .puntos span { margin-left:8px; font-size:12.5px; color:var(--suave); }
+  .viejo td .ult-t { color:var(--rojo); font-weight:600; }
+
+  /* ── Cartera: celdas editables ── */
+  .ed { all:unset; cursor:pointer; display:inline-flex; align-items:center; gap:6px; padding:4px 8px; margin:-4px -8px; border-radius:8px; border:1px dashed transparent; }
+  .ed:hover { border-color:var(--linea2); background:var(--blanco); }
+  .ed:after { content:'▾'; font-size:10px; color:var(--tenue); opacity:0; }
+  .ed:hover:after { opacity:1; }
+  .etapa { font-size:12.5px; font-weight:600; padding:3px 10px; border-radius:999px; background:var(--verde-claro); color:var(--vp); }
+  .etapa.res { background:#F1ECDD; color:var(--dorado-o); }
+  .etapa.vis { background:#E5ECF4; color:#28507A; }
+  .px b { font-weight:600; } .px small { display:block; color:var(--suave); font-size:12.5px; margin-top:1px; }
+  .px.rojo b { color:var(--rojo); }
+  .hace { font-size:13px; color:var(--suave); white-space:nowrap; }
+  .hace.rojo { color:var(--rojo); font-weight:600; }
+  select.ed-s { border:1px solid var(--vp); border-radius:8px; padding:4px 8px; background:#fff; }
+
+  /* ── Ficha al costado ── */
+  .panel { position:fixed; top:0; right:0; bottom:0; width:440px; background:var(--blanco); border-left:1px solid var(--linea); box-shadow:-12px 0 32px rgba(20,35,29,.08); transform:translateX(100%); transition:transform .2s; padding:24px; overflow:auto; }
+  .panel.on { transform:none; }
+  .panel h2 { margin:0 0 4px; font-size:22px; }
+  .panel .x { position:absolute; top:18px; right:18px; }
+  .panel .pill { display:inline-block; font-size:12px; font-weight:600; padding:3px 10px; border-radius:999px; background:var(--verde-claro); color:var(--vp); }
+  .panel .bloque { border-top:1px solid var(--linea); margin-top:18px; padding-top:16px; color:var(--suave); }
+  .panel .bloque b { color:var(--tinta); }
+  .toast { position:fixed; bottom:24px; left:50%; transform:translateX(-50%); background:var(--tinta); color:var(--crema); padding:10px 18px; border-radius:10px; font-weight:500; opacity:0; transition:opacity .2s; pointer-events:none; }
+  .toast.on { opacity:1; }
+  .nota-maq { margin-top:28px; font-size:12.5px; color:var(--tenue); }
+</style>
+</head>
+<body>
+<svg style="display:none">
+  <symbol id="hoy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+  <symbol id="lead" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M19 8v6M16 11h6"/></symbol>
+  <symbol id="cartera" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/></symbol>
+  <symbol id="busq" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="prop" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h8M8 15h5"/></symbol>
+  <symbol id="est" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+  <symbol id="aj" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></symbol>
+  <symbol id="lupa" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="tel" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></symbol>
+  <symbol id="wa" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20l1.3-4A8 8 0 1 1 8 18.7z"/></symbol>
+  <symbol id="x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+</svg>
+
+<aside class="side">
+  <div class="logo"><b>NL</b><span>Nahuel Lim</span></div>
+  <div class="buscar"><svg><use href="#lupa"/></svg>Buscar<kbd>/</kbd></div>
+  <nav class="nav">
+    <button data-v="hoy" class="on"><svg><use href="#hoy"/></svg>Hoy<em class="rojo">19</em></button>
+    <button data-v="leads"><svg><use href="#lead"/></svg>Leads<em>12</em></button>
+    <button data-v="cartera"><svg><use href="#cartera"/></svg>Cartera<em>41</em></button>
+    <div class="sep"></div>
+    <button><svg><use href="#busq"/></svg>Búsquedas<span class="ext">↗</span></button>
+    <button><svg><use href="#prop"/></svg>Propiedades</button>
+    <button><svg><use href="#est"/></svg>Estadísticas</button>
+  </nav>
+  <div class="pie">
+    <button class="nuevo">+ Nuevo contacto</button>
+    <div class="nav"><button><svg><use href="#aj"/></svg>Ajustes</button></div>
+  </div>
+</aside>
+
+<main>
+  <!-- ═════════ HOY ═════════ -->
+  <section class="vista on" id="v-hoy">
+    <div class="cab"><h1>Hoy</h1><span class="fecha">Lunes 14 de diciembre</span>
+      <div class="der"><button class="b">+ Anotar algo</button></div></div>
+    <div class="kpis">
+      <button class="kpi rojo"><b>3</b><span>ATRASADOS</span></button>
+      <button class="kpi"><b>16</b><span>PARA HOY</span></button>
+      <button class="kpi"><b>24</b><span>ESTA SEMANA</span></button>
+      <button class="kpi"><b>2</b><span>NOTAS SUELTAS</span></button>
+    </div>
+
+    <div class="grupo rojo">Atrasados <i>3</i><span class="ayuda">primero esto</span></div>
+    <div class="lista" id="l-atr"></div>
+    <div class="grupo">Para hoy <i>16</i><span class="ayuda">con hora arriba</span></div>
+    <div class="lista" id="l-hoy"></div>
+    <p class="nota-maq">Maqueta · datos inventados. Tocá “Registrar” para ver la carga en la fila; tocá el nombre para abrir la ficha al costado.</p>
+  </section>
+
+  <!-- ═════════ LEADS ═════════ -->
+  <section class="vista" id="v-leads">
+    <div class="cab"><h1>Leads</h1><span class="fecha">10 intentos en ~15 días · después se pausan solos</span></div>
+    <div class="filtros">
+      <button class="chip on">Para hoy <em>12</em></button>
+      <button class="chip">Todos <em>67</em></button>
+      <button class="chip rojo">1 intento y +15 días <em>17</em></button>
+    </div>
+    <div class="masa" id="masa"><span id="masa-n">0 seleccionados</span><button class="b">Archivar</button><button class="b">Pausar 30 días</button><button class="b" style="margin-left:auto;border:0" onclick="limpiarSel()">Cancelar</button></div>
+    <table class="tabla">
+      <thead><tr><th style="width:36px"><input type="checkbox" id="todos"></th><th>Lead</th><th>Entró</th><th>Intentos</th><th>Último intento</th><th style="text-align:right">Qué pasó</th></tr></thead>
+      <tbody id="t-leads"></tbody>
+    </table>
+  </section>
+
+  <!-- ═════════ CARTERA ═════════ -->
+  <section class="vista" id="v-cartera">
+    <div class="cab"><h1>Cartera</h1><span class="fecha">41 activos · editá etapa, pago y próximo paso desde acá</span></div>
+    <div class="filtros">
+      <button class="chip on">Todos <em>41</em></button><button class="chip">Compran <em>33</em></button><button class="chip">Venden <em>8</em></button><button class="chip rojo">Sin paso <em>2</em></button>
+    </div>
+    <table class="tabla">
+      <thead><tr><th>Quién</th><th>Etapa</th><th>Pago</th><th>Hablaron</th><th>Próximo paso</th><th></th></tr></thead>
+      <tbody id="t-cartera"></tbody>
+    </table>
+  </section>
+</main>
+
+<aside class="panel" id="panel">
+  <button class="ico x" onclick="cerrarPanel()"><svg><use href="#x"/></svg></button>
+  <h2 id="p-nom">—</h2>
+  <span class="pill">● Activo ▾</span>
+  <div class="bloque"><b>La ficha completa sigue acá</b> (búsqueda, propiedades que coinciden, historial, mensajes). Para lo de todos los días ya no hace falta abrirla.</div>
+</aside>
+<div class="toast" id="toast"></div>
+
+<script>
+const ic = id => `<svg><use href="#${id}"/></svg>`;
+const HOY_ATR = [
+  { n:'Marina Ferraro', c:'Compra PH 3 amb Caballito · 180k Cash', t:'Mandarle opciones', s:'atrasado 3 días', u:'WhatsApp', uh:'hace 5 días', r:1 },
+  { n:'Diego Salvatierra', c:'Vende Depto 2 amb Almagro · En venta', t:'Contarle las 2 visitas', s:'atrasado 1 día', u:'Llamada', uh:'hace 8 días', r:1 },
+  { n:'Lucía Benedetti', c:'Compra Depto 3 amb Villa Crespo · Crédito', t:'Preguntar si salió el crédito', s:'atrasado 1 día', u:'WhatsApp', uh:'hace 4 días' }];
+const HOY = [
+  { n:'Tomás Arriola', c:'Compra 4 amb Devoto · 250k Cash · Visita', t:'Confirmar visita de mañana', s:'10:30 · Habana 3820', u:'Visita', uh:'hace 2 días' },
+  { n:'Sofía Quintana', c:'Compra PH Flores · 160k Crédito · Reserva', t:'Pedirle la contraficha firmada', s:'12:00', u:'Llamada', uh:'ayer' },
+  { n:'Ramiro Echagüe', c:'Compra Depto 3 amb Caballito · Opciones enviadas', t:'¿Qué le parecieron las 3 opciones?', s:'el CRM: le toca hoy (cash, cada 2 días)', u:'WhatsApp', uh:'hace 2 días' },
+  { n:'Valeria Montes', c:'Vende PH 4 amb Villa del Parque · Captar', t:'Llamar para coordinar prelisting', s:'lo anotaste el viernes', u:'WhatsApp', uh:'hace 3 días' },
+  { n:'Federico Sanz', c:'Compra Depto 2 amb Palermo · Sin forma de pago', t:'Saber cómo paga', s:'el CRM: le toca hoy (cada 4 días)', u:'Llamada', uh:'hace 4 días' }];
+function filaHoy(x, atr) {
+  return `<div class="fila${atr ? ' atr' : ''}" onclick="abrirPanel(event,'${x.n}')">
+    <div class="quien"><b>${x.n}</b><small>${x.c}</small></div>
+    <div class="toca"><b>${x.t}</b><small>${x.s}</small></div>
+    <div class="ult"><b>${x.u}</b><span>${x.uh}</span></div>
+    <div class="acc"><button class="ico sutil" title="Llamar">${ic('tel')}</button><button class="ico sutil" title="WhatsApp">${ic('wa')}</button><button class="b princ" onclick="registrar(event)">Registrar</button></div>
+    <div class="reg" onclick="event.stopPropagation()">
+      <div><label>¿CÓMO FUE?</label><div class="chips">${['Llamada','WhatsApp','Visita','Reunión'].map((c,i)=>`<button class="chip${i==0?' on':''}" onclick="uno(this)">${c}</button>`).join('')}<button class="chip no" onclick="uno(this)">No contestó</button></div>
+        <label style="margin-top:14px">¿QUÉ SE HABLÓ?</label><textarea placeholder="Ej.: le gustó Acoyte, quiere verlo con la pareja"></textarea></div>
+      <div><label>PRÓXIMO PASO</label><div class="chips">${['Mañana','En 2 días','Jueves','Lunes que viene','Otra fecha…'].map((c,i)=>`<button class="chip${i==1?' on':''}" onclick="uno(this)">${c}</button>`).join('')}</div>
+        <div class="prox"><input value="${x.t}" aria-label="Qué"><input type="time" aria-label="Hora"></div>
+        <div class="chips" style="margin-top:10px"><button class="chip">Mandar opciones</button><button class="chip">Agendar visita</button></div></div>
+      <div class="pie"><div class="otros"><a>Pausar</a><a>Archivar</a><a>Abrir ficha</a></div>
+        <div class="der"><kbd>Esc</kbd><button class="b" onclick="registrar(event)">Cancelar</button><kbd>⌘ Enter</kbd><button class="b pri" onclick="guardar(event)">Guardar</button></div></div>
+    </div></div>`;
+}
+document.getElementById('l-atr').innerHTML = HOY_ATR.map(x => filaHoy(x, true)).join('');
+document.getElementById('l-hoy').innerHTML = HOY.map(x => filaHoy(x)).join('');
+
+const LEADS = [
+  { n:'Julieta Paredes', c:'Consultó por Rivadavia 6200', f:'Instagram', e:'hoy', i:0, u:'—' },
+  { n:'Martín Okada', c:'Consultó por French 3000', f:'Instagram', e:'ayer', i:2, u:'Llamada, no atendió · hoy 10:12' },
+  { n:'Carla Vidal', c:'Consultó por PH Flores', f:'Zonaprop', e:'12/12', i:4, u:'WhatsApp · ayer' },
+  { n:'Nicolás Ferré', c:'Consultó por Acoyte 500', f:'Instagram', e:'10/12', i:5, u:'Instagram · hace 2 días' },
+  { n:'Pilar Gaona', c:'Consultó por Bulnes 1100', f:'Instagram', e:'20/11', i:1, u:'Llamada, no atendió · hace 24 días', v:1 },
+  { n:'Bruno Ledesma', c:'Consultó por Gaona 2400', f:'C21', e:'21/11', i:1, u:'Llamada, no atendió · hace 23 días', v:1 }];
+document.getElementById('t-leads').innerHTML = LEADS.map((x, k) => `<tr class="${x.v ? 'viejo' : ''}">
+  <td><input type="checkbox" class="sel" onchange="contarSel()"></td>
+  <td><b style="font-weight:600">${x.n}</b><div style="color:var(--suave);font-size:13px;margin-top:2px">${x.c}</div></td>
+  <td style="color:var(--suave);white-space:nowrap">${x.f}<div style="font-size:12.5px;color:var(--tenue)">${x.e}</div></td>
+  <td><div class="puntos">${Array.from({length:10},(_,i)=>`<i class="${i<x.i?'h':''}"></i>`).join('')}<span>${x.i}/10</span></div></td>
+  <td class="ult-c"><span class="ult-t">${x.u}</span></td>
+  <td><div class="acc" id="la${k}"><button class="ico sutil" title="Llamar">${ic('tel')}</button><button class="ico sutil" title="WhatsApp con el mensaje que toca">${ic('wa')}</button><button class="b princ" onclick="toast('Abre ¿Qué se habló? en la fila')">Hablamos</button><button class="b" onclick="noContesto(${k})">No contestó</button></div></td></tr>`).join('');
+
+const CART = [
+  ['Compradores · Reserva', [{ n:'Sofía Quintana', q:'PH Flores · 160k', e:'Reserva', ec:'res', p:'Crédito', h:'Llamada · ayer', px:'Hoy 12:00', pt:'Pedirle la contraficha firmada' }]],
+  ['Compradores · Visita', [
+    { n:'Tomás Arriola', q:'4 amb Devoto · 250k', e:'Visita', ec:'vis', p:'Cash', h:'Visita · hace 2 días', px:'Mañana 10:30', pt:'Visita Habana 3820' },
+    { n:'Gabriela Ruiz', q:'Depto 3 amb Caballito · 190k', e:'Visita', ec:'vis', p:'Necesita vender', h:'WhatsApp · hace 6 días', hr:1, px:'Atrasado 2 días', pr:1, pt:'Feedback de la visita' }]],
+  ['Compradores · Opciones enviadas', [
+    { n:'Ramiro Echagüe', q:'Depto 3 amb Caballito · 180k', e:'Opciones', p:'Cash', h:'WhatsApp · hace 2 días', px:'Hoy', pt:'¿Qué le parecieron?' },
+    { n:'Andrés Poli', q:'PH 3 amb Villa Crespo · 150k', e:'Opciones', p:'Crédito', h:'WhatsApp · hace 1 día', px:'Jue 17', pt:'Lo decide el CRM' }]],
+  ['Compradores · Buscando', [
+    { n:'Federico Sanz', q:'Depto 2 amb Palermo', e:'Buscando', p:'—', h:'Llamada · hace 4 días', px:'Hoy', pt:'Saber cómo paga' },
+    { n:'Inés Barrios', q:'PH 4 amb Devoto · 280k', e:'Buscando', p:'Cash', h:'Hace 15 días', hr:1, px:'Sin próximo paso', pr:1, pt:'' }]],
+  ['Vendedores · Captar', [{ n:'Valeria Montes', q:'PH 4 amb Villa del Parque · 240k', e:'Captar', p:'—', h:'WhatsApp · hace 3 días', px:'Hoy', pt:'Coordinar prelisting' }]]];
+document.getElementById('t-cartera').innerHTML = CART.map(([g, xs]) => `<tr class="sep"><td colspan="6">${g}<i>${xs.length}</i></td></tr>` + xs.map(x => `<tr>
+  <td><b style="font-weight:600;cursor:pointer" onclick="abrirPanel(event,'${x.n}')">${x.n}</b><div style="color:var(--suave);font-size:13px;margin-top:2px">${x.q}</div></td>
+  <td><button class="ed" onclick="editarSel(this,['Buscando','Opciones','Visita','Reserva','Cerrada'])"><span class="etapa ${x.ec||''}">${x.e}</span></button></td>
+  <td><button class="ed" onclick="editarSel(this,['Cash','Crédito','Necesita vender','—'])">${x.p}</button></td>
+  <td><span class="hace ${x.hr ? 'rojo' : ''}">${x.h}</span></td>
+  <td><button class="ed px ${x.pr ? 'rojo' : ''}" style="text-align:left;display:block" onclick="toast('Edita fecha y qué, en la celda')"><b>${x.px}</b>${x.pt ? `<small>${x.pt}</small>` : ''}</button></td>
+  <td style="text-align:right"><button class="b chico princ" onclick="toast('Abre Registrar en la fila, como en Hoy')">Registrar</button></td></tr>`).join('')).join('');
+
+// interacción de la maqueta
+document.querySelectorAll('.nav button[data-v]').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.nav button').forEach(x => x.classList.remove('on')); b.classList.add('on');
+  document.querySelectorAll('.vista').forEach(v => v.classList.toggle('on', v.id === 'v-' + b.dataset.v)); cerrarPanel(); });
+function registrar(e) { e.stopPropagation(); const f = e.target.closest('.fila'); const ab = !f.classList.contains('abierta');
+  document.querySelectorAll('.fila.abierta').forEach(x => x.classList.remove('abierta')); if (ab) { f.classList.add('abierta'); f.querySelector('textarea').focus(); } }
+function guardar(e) { e.stopPropagation(); const f = e.target.closest('.fila'); f.style.transition = 'opacity .25s'; f.style.opacity = 0; setTimeout(() => f.remove(), 250); toast('Guardado · próximo paso en 2 días'); }
+function uno(b) { b.parentNode.querySelectorAll('.chip').forEach(c => c.classList.remove('on')); b.classList.add('on'); }
+function noContesto(k) { const a = document.getElementById('la' + k);
+  a.innerHTML = '<span style="color:var(--suave);font-size:13px;align-self:center;margin-right:4px">¿Por dónde?</span>' + ['Llamada','WhatsApp','Instagram'].map(c => `<button class="b" onclick="this.closest('tr').remove();toast('Intento registrado: ${c}')">${c}</button>`).join(''); }
+function contarSel() { const n = document.querySelectorAll('.sel:checked').length; document.getElementById('masa').classList.toggle('on', n > 0); document.getElementById('masa-n').textContent = n + (n === 1 ? ' seleccionado' : ' seleccionados'); }
+function limpiarSel() { document.querySelectorAll('.sel,#todos').forEach(c => c.checked = false); contarSel(); }
+document.getElementById('todos').onchange = e => { document.querySelectorAll('.sel').forEach(c => c.checked = e.target.checked); contarSel(); };
+function editarSel(b, ops) { const s = document.createElement('select'); s.className = 'ed-s'; s.innerHTML = ops.map(o => `<option>${o}</option>`).join('');
+  b.replaceWith(s); s.focus(); s.onchange = () => toast('Guardado: ' + s.value); }
+function abrirPanel(e, n) { if (e.target.closest('.acc,.reg')) return; document.querySelectorAll('.fila.sel').forEach(x => x.classList.remove('sel'));
+  const f = e.target.closest('.fila'); f && f.classList.add('sel'); document.getElementById('p-nom').textContent = n; document.getElementById('panel').classList.add('on'); }
+function cerrarPanel() { document.getElementById('panel').classList.remove('on'); document.querySelectorAll('.fila.sel').forEach(x => x.classList.remove('sel')); }
+let tt; function toast(m) { const t = document.getElementById('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 1600); }
+</script>
+</body>
+</html>
