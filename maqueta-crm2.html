@@ -55,7 +55,7 @@
   .grupo .ayuda { margin-left:auto; text-transform:none; letter-spacing:0; font-weight:500; color:var(--tenue); }
 
   .lista { background:var(--blanco); border:1px solid var(--linea); border-radius:14px; overflow:hidden; }
-  .fila { display:grid; grid-template-columns:minmax(220px, 1.3fr) minmax(220px, 1.4fr) 170px auto; gap:20px; align-items:center; padding:14px 18px; border-top:1px solid var(--linea); cursor:pointer; position:relative; }
+  .fila { display:grid; grid-template-columns:minmax(220px, 1.3fr) minmax(220px, 1.4fr) 170px 250px; gap:20px; align-items:center; padding:14px 18px; border-top:1px solid var(--linea); cursor:pointer; position:relative; }
   .fila:first-child { border-top:0; }
   .fila:hover { background:#FBFAF6; }
   .fila.sel { background:#F3F7F5; }
@@ -100,6 +100,33 @@
   .reg .pie .otros a { color:var(--suave); text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
   .reg .pie .der { margin-left:auto; display:flex; gap:8px; align-items:center; }
   .reg .pie kbd { font-size:11px; color:var(--tenue); }
+
+  /* ── Mensaje listo y opciones ── */
+  .fila.abierta .reg.msg, .fila.abierta .reg.opc { display:block; }
+  .reg .msgbox { background:var(--blanco); border:1px solid var(--linea2); border-radius:12px; padding:14px 16px; white-space:pre-wrap; line-height:1.5; font-size:14px; outline:none; min-height:70px; }
+  .reg .msgbox:focus { border-color:var(--vp); }
+  .reg .msgbox a { color:var(--vp); }
+  .reg .linea { display:flex; align-items:center; gap:10px; margin-bottom:10px; }
+  .reg .linea label { margin:0; }
+  .reg .linea .chips { margin-left:auto; }
+  .reg .despues { font-size:13px; color:var(--suave); }
+  .reg .despues b { color:var(--tinta); font-weight:600; }
+  .props { display:grid; grid-template-columns:repeat(3, 1fr); gap:12px; margin-bottom:16px; }
+  .prop { background:var(--blanco); border:1.5px solid var(--linea2); border-radius:12px; overflow:hidden; cursor:pointer; position:relative; }
+  .prop.on { border-color:var(--vp); box-shadow:0 0 0 3px rgba(0,89,65,.08); }
+  .prop.fuera { opacity:.45; }
+  .prop .foto { height:96px; background:linear-gradient(135deg, #D9D2C0, #C9C0AA); display:grid; place-items:center; color:rgba(20,35,29,.35); font-size:12px; font-weight:600; letter-spacing:.06em; }
+  .prop .tilde { position:absolute; top:8px; left:8px; width:22px; height:22px; border-radius:6px; background:var(--blanco); border:1.5px solid var(--linea2); display:grid; place-items:center; color:var(--crema); font-size:13px; font-weight:700; }
+  .prop.on .tilde { background:var(--vp); border-color:var(--vp); }
+  .prop .info { padding:10px 12px 12px; }
+  .prop .info b { display:block; font-size:14px; }
+  .prop .info span { display:block; color:var(--suave); font-size:12.5px; margin-top:2px; }
+  .prop .info .precio { color:var(--tinta); font-weight:600; font-size:13.5px; margin-top:6px; }
+  .prop .links { display:flex; justify-content:space-between; padding:0 12px 12px; font-size:12.5px; }
+  .prop .links a { color:var(--vp); font-weight:600; text-decoration:none; }
+  .prop .links a.no { color:var(--suave); font-weight:500; }
+  .agregar { display:flex; gap:8px; align-items:center; margin-bottom:16px; }
+  .agregar input { flex:1; border:1px dashed var(--linea2); border-radius:10px; padding:9px 12px; background:transparent; }
 
   /* ── Leads ── */
   .filtros { display:flex; gap:8px; margin-bottom:14px; align-items:center; }
@@ -199,7 +226,7 @@
     <div class="lista" id="l-atr"></div>
     <div class="grupo">Para hoy <i>16</i><span class="ayuda">con hora arriba</span></div>
     <div class="lista" id="l-hoy"></div>
-    <p class="nota-maq">Maqueta · datos inventados. Tocá “Registrar” para ver la carga en la fila; tocá el nombre para abrir la ficha al costado.</p>
+    <p class="nota-maq">Maqueta · datos inventados. El botón de cada fila cambia según lo que toca: “Ver 3 opciones”, “Mensaje listo” o “Registrar”; tocá el nombre para abrir la ficha al costado.</p>
   </section>
 
   <!-- ═════════ LEADS ═════════ -->
@@ -241,13 +268,16 @@
 <script>
 const ic = id => `<svg><use href="#${id}"/></svg>`;
 const HOY_ATR = [
-  { n:'Marina Ferraro', c:'Compra PH 3 amb Caballito · 180k Cash', t:'Mandarle opciones', s:'atrasado 3 días', u:'WhatsApp', uh:'hace 5 días', r:1 },
+  { n:'Marina Ferraro', c:'Compra PH 3 amb Caballito · 180k Cash', t:'Mandarle opciones', s:'atrasado 3 días · hay 3 que coinciden', u:'WhatsApp', uh:'hace 5 días', k:'opc' },
   { n:'Diego Salvatierra', c:'Vende Depto 2 amb Almagro · En venta', t:'Contarle las 2 visitas', s:'atrasado 1 día', u:'Llamada', uh:'hace 8 días', r:1 },
-  { n:'Lucía Benedetti', c:'Compra Depto 3 amb Villa Crespo · Crédito', t:'Preguntar si salió el crédito', s:'atrasado 1 día', u:'WhatsApp', uh:'hace 4 días' }];
+  { n:'Lucía Benedetti', c:'Compra Depto 3 amb Villa Crespo · Crédito', t:'Preguntar si salió el crédito', s:'atrasado 1 día', u:'WhatsApp', uh:'hace 4 días', k:'msg',
+    m:'Hola Lucía! ¿Cómo venís con el crédito? ¿Te dieron alguna novedad del banco? Así ya voy separando opciones que entren en el monto 🙂', e:['Principal','Más corto'] }];
 const HOY = [
-  { n:'Tomás Arriola', c:'Compra 4 amb Devoto · 250k Cash · Visita', t:'Confirmar visita de mañana', s:'10:30 · Habana 3820', u:'Visita', uh:'hace 2 días' },
+  { n:'Tomás Arriola', c:'Compra 4 amb Devoto · 250k Cash · Visita', t:'Confirmar visita de mañana', s:'10:30 · Habana 3820', u:'Visita', uh:'hace 2 días', k:'msg',
+    m:'Hola Tomás, te confirmo la visita: mañana a las 10:30 en Habana 3820. ¿Seguimos en pie?', e:['Principal'], d:'Queda confirmada · el día de la visita te recuerdo' },
   { n:'Sofía Quintana', c:'Compra PH Flores · 160k Crédito · Reserva', t:'Pedirle la contraficha firmada', s:'12:00', u:'Llamada', uh:'ayer' },
-  { n:'Ramiro Echagüe', c:'Compra Depto 3 amb Caballito · Opciones enviadas', t:'¿Qué le parecieron las 3 opciones?', s:'el CRM: le toca hoy (cash, cada 2 días)', u:'WhatsApp', uh:'hace 2 días' },
+  { n:'Ramiro Echagüe', c:'Compra Depto 3 amb Caballito · Opciones enviadas', t:'¿Qué le parecieron las 3 opciones?', s:'le mandaste 3 fichas el jueves y no contestó', u:'WhatsApp', uh:'hace 2 días', k:'msg',
+    m:'Hola Ramiro! ¿Pudiste ver las 3 opciones que te pasé? ¿Alguna se ajusta a lo que estás buscando? Si querés coordinamos para ver la de Acoyte, que creo que es la que más te cierra.', e:['Principal','Más corto','Pregunta concreta'] },
   { n:'Valeria Montes', c:'Vende PH 4 amb Villa del Parque · Captar', t:'Llamar para coordinar prelisting', s:'lo anotaste el viernes', u:'WhatsApp', uh:'hace 3 días' },
   { n:'Federico Sanz', c:'Compra Depto 2 amb Palermo · Sin forma de pago', t:'Saber cómo paga', s:'el CRM: le toca hoy (cada 4 días)', u:'Llamada', uh:'hace 4 días' }];
 function filaHoy(x, atr) {
@@ -255,8 +285,31 @@ function filaHoy(x, atr) {
     <div class="quien"><b>${x.n}</b><small>${x.c}</small></div>
     <div class="toca"><b>${x.t}</b><small>${x.s}</small></div>
     <div class="ult"><b>${x.u}</b><span>${x.uh}</span></div>
-    <div class="acc"><button class="ico sutil" title="Llamar">${ic('tel')}</button><button class="ico sutil" title="WhatsApp">${ic('wa')}</button><button class="b princ" onclick="registrar(event)">Registrar</button></div>
-    <div class="reg" onclick="event.stopPropagation()">
+    <div class="acc"><button class="ico sutil" title="Llamar">${ic('tel')}</button><button class="ico sutil" title="WhatsApp">${ic('wa')}</button><button class="b princ" onclick="registrar(event)">${x.k === 'opc' ? 'Ver 3 opciones' : x.k === 'msg' ? 'Mensaje listo' : 'Registrar'}</button></div>
+    ${x.k === 'opc' ? expOpc(x) : x.k === 'msg' ? expMsg(x) : expReg(x)}</div>`;
+}
+const pie = (txt, despues) => `<div class="pie">${despues ? `<div class="despues">${despues}</div>` : `<div class="otros"><a>Pausar</a><a>Archivar</a><a>Abrir ficha</a></div>`}
+  <div class="der"><a style="font-size:13px;color:var(--suave);text-decoration:underline;cursor:pointer;margin-right:6px" onclick="toast('Abre Registrar (cómo fue, qué se habló)')">Pasó otra cosa</a><button class="b" onclick="registrar(event)">Cancelar</button><button class="b pri" onclick="guardar(event)">${txt}</button></div></div>`;
+function expMsg(x) {
+  return `<div class="reg msg" onclick="event.stopPropagation()">
+    <div class="linea"><label>MENSAJE LISTO · editalo si querés</label><div class="chips">${x.e.map((c,i)=>`<button class="chip${i==0?' on':''}" onclick="uno(this)">${c}</button>`).join('')}</div></div>
+    <div class="msgbox" contenteditable="true">${x.m}</div>
+    ${pie('Copiar y abrir WhatsApp', x.d ? `<b>Después:</b> ${x.d}` : '<b>Después:</b> queda registrado · si no contesta, vuelve a Hoy en 2 días')}</div>`;
+}
+function expOpc(x) {
+  const P = [['Acoyte 540', 'Caballito · PH 3 amb · 82 m²', 'USD 175.000'], ['Rosario 820', 'Caballito · PH 3 amb · patio · 90 m²', 'USD 182.000'], ['Guayaquil 310', 'Caballito · PH 3 amb · terraza · 78 m²', 'USD 169.000']];
+  return `<div class="reg opc" onclick="event.stopPropagation()">
+    <div class="linea"><label>COINCIDEN CON SU BÚSQUEDA · tocá para sacar o poner</label></div>
+    <div class="props">${P.map(p => `<div class="prop on" onclick="this.classList.toggle('on');armar(this)"><div class="tilde">✓</div><div class="foto">FOTO</div>
+      <div class="info"><b>${p[0]}</b><span>${p[1]}</span><span class="precio">${p[2]}</span></div>
+      <div class="links"><a onclick="event.stopPropagation();toast('Abre la ficha en otra pestaña')">Ver ficha ↗</a><a class="no" onclick="event.stopPropagation();const c=this.closest('.prop');c.classList.remove('on');c.classList.add('fuera');armar(c);toast('Listo, no se la vuelvo a sugerir')">No le sirve</a></div></div>`).join('')}</div>
+    <div class="agregar"><input placeholder="¿Encontraste otra en un portal? Pegá el link"><button class="b" onclick="toast('Abre el generador con ese link; al publicarse, se suma acá')">Pasar por el generador</button></div>
+    <div class="linea"><label>MENSAJE LISTO</label></div>
+    <div class="msgbox" contenteditable="true" data-nom="${x.n.split(' ')[0]}"></div>
+    ${pie('Copiar y abrir WhatsApp', '<b>Después:</b> quedan como enviadas · mañana te pide el feedback')}</div>`;
+}
+function expReg(x) {
+  return `<div class="reg" onclick="event.stopPropagation()">
       <div><label>¿CÓMO FUE?</label><div class="chips">${['Llamada','WhatsApp','Visita','Reunión'].map((c,i)=>`<button class="chip${i==0?' on':''}" onclick="uno(this)">${c}</button>`).join('')}<button class="chip no" onclick="uno(this)">No contestó</button></div>
         <label style="margin-top:14px">¿QUÉ SE HABLÓ?</label><textarea placeholder="Ej.: le gustó Acoyte, quiere verlo con la pareja"></textarea></div>
       <div><label>PRÓXIMO PASO</label><div class="chips">${['Mañana','En 2 días','Jueves','Lunes que viene','Otra fecha…'].map((c,i)=>`<button class="chip${i==1?' on':''}" onclick="uno(this)">${c}</button>`).join('')}</div>
@@ -264,10 +317,16 @@ function filaHoy(x, atr) {
         <div class="chips" style="margin-top:10px"><button class="chip">Mandar opciones</button><button class="chip">Agendar visita</button></div></div>
       <div class="pie"><div class="otros"><a>Pausar</a><a>Archivar</a><a>Abrir ficha</a></div>
         <div class="der"><kbd>Esc</kbd><button class="b" onclick="registrar(event)">Cancelar</button><kbd>⌘ Enter</kbd><button class="b pri" onclick="guardar(event)">Guardar</button></div></div>
-    </div></div>`;
+    </div>`;
 }
+// Mensaje de opciones: se arma solo con las que quedan marcadas
+function armar(el) { const r = el.closest('.reg'), box = r.querySelector('.msgbox'), on = [...r.querySelectorAll('.prop.on')];
+  const links = on.map(p => '• ' + p.querySelector('b').textContent + ' — ' + p.querySelector('.precio').textContent + '\nnahuelim.com.ar/fichas/' + p.querySelector('b').textContent.toLowerCase().replace(/ /g,'-'));
+  box.textContent = on.length ? `Hola ${box.dataset.nom}! Te paso ${on.length === 1 ? 'una opción' : on.length + ' opciones'} que encajan con lo que buscás:\n\n${links.join('\n\n')}\n\n¿Cuál te gustaría ir a ver?` : 'Elegí al menos una opción.';
+  r.querySelector('.b.pri').textContent = on.length ? `Copiar y abrir WhatsApp (${on.length})` : 'Copiar y abrir WhatsApp'; }
 document.getElementById('l-atr').innerHTML = HOY_ATR.map(x => filaHoy(x, true)).join('');
 document.getElementById('l-hoy').innerHTML = HOY.map(x => filaHoy(x)).join('');
+document.querySelectorAll('.reg.opc .prop').forEach((p, i) => i === 0 && armar(p));
 
 const LEADS = [
   { n:'Julieta Paredes', c:'Consultó por Rivadavia 6200', f:'Instagram', e:'hoy', i:0, u:'—' },
@@ -309,7 +368,7 @@ document.querySelectorAll('.nav button[data-v]').forEach(b => b.onclick = () => 
   document.querySelectorAll('.nav button').forEach(x => x.classList.remove('on')); b.classList.add('on');
   document.querySelectorAll('.vista').forEach(v => v.classList.toggle('on', v.id === 'v-' + b.dataset.v)); cerrarPanel(); });
 function registrar(e) { e.stopPropagation(); const f = e.target.closest('.fila'); const ab = !f.classList.contains('abierta');
-  document.querySelectorAll('.fila.abierta').forEach(x => x.classList.remove('abierta')); if (ab) { f.classList.add('abierta'); f.querySelector('textarea').focus(); } }
+  document.querySelectorAll('.fila.abierta').forEach(x => x.classList.remove('abierta')); if (ab) { f.classList.add('abierta'); const t = f.querySelector('textarea'); t && t.focus(); } }
 function guardar(e) { e.stopPropagation(); const f = e.target.closest('.fila'); f.style.transition = 'opacity .25s'; f.style.opacity = 0; setTimeout(() => f.remove(), 250); toast('Guardado · próximo paso en 2 días'); }
 function uno(b) { b.parentNode.querySelectorAll('.chip').forEach(c => c.classList.remove('on')); b.classList.add('on'); }
 function noContesto(k) { const a = document.getElementById('la' + k);
