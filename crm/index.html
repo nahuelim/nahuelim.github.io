@@ -483,7 +483,7 @@
 
 <script>
 const VERSION = '60';
-const COMPILACION = '60.2';   // cambia con cada ajuste de la app (sin cambiar Code.gs): se ve en Ajustes                               // tiene que coincidir con VERSION en Code.gs
+const COMPILACION = '60.3';   // cambia con cada ajuste de la app (sin cambiar Code.gs): se ve en Ajustes                               // tiene que coincidir con VERSION en Code.gs
 const waUrl = (tel, texto) => 'https://wa.me/' + tel + (texto ? '?text=' + encodeURIComponent(texto) : '');   // abre la app de WhatsApp instalada
 const BLOQUEO_MIN = 60;                            // minutos en segundo plano antes de pedir Face ID de nuevo
 const LS = { url:'crm_url', key:'crm_key', cred:'crm_cred' };
@@ -792,7 +792,6 @@ const ordenar = xs => xs.slice().sort((a, b) =>
 // Botones de las tarjetas de Hoy
 // Llamar abre el chat de WhatsApp (no la línea): la llamada se hace desde ahí con el ícono del teléfono.
 // ponytail: WhatsApp no tiene un enlace público para iniciar la llamada directo; si lo saca, va acá.
-const bLlamar = x => x.wa ? el('button', { cls:'btn pri', icon:'tel', 'data-cel':'1', onclick: () => abrirExterno(waUrl(x.wa)) }, 'Llamar') : '';
 const bWhatsApp = x => x.wa ? el('button', { cls:'btn sec', icon:'wa', 'data-cel':'1', onclick: () => abrirExterno(waUrl(x.wa, ((x.opciones || [])[0] || {}).texto)) }, 'WhatsApp') : '';   // si trae mensaje sugerido (ej. NOAT), lo abre escrito
 // Botones de Hoy: la tarjeta se va al instante y lo que hiciste se guarda por detrás. Si falla, avisa y Hoy la vuelve a mostrar.
 // Hoy se vuelve a pedir una sola vez, 4 segundos después del último toque (si tocás varias seguidas, no recarga entre medio).
@@ -1051,8 +1050,7 @@ function filaPC(x, o) {
     row.append(caja); texto.focus();
   };
   const bMsj = o.mensaje ? el('button', { cls:'btn pri' + (o.mensaje.cls ? ' ' + o.mensaje.cls : ''), onclick: panel(o.mensaje) }, o.mensaje.label || 'Mensaje listo') : '';
-  const acc = el('div', { cls:'acc' }, x.wa ? el('button', { cls:'btn ico', icon:'tel', title:'Llamar (abre WhatsApp)', 'aria-label':'Llamar', onclick: () => abrirExterno(waUrl(x.wa)) }) : '',
-    x.wa ? el('button', { cls:'btn ico', icon:'wa', title: o.waTexto ? 'WhatsApp con el mensaje que le toca' : 'Abrir WhatsApp', 'aria-label':'WhatsApp', onclick: () => abrirExterno(waUrl(x.wa, o.waTexto)) }) : '',
+  const acc = el('div', { cls:'acc' }, x.wa ? el('button', { cls:'btn ico', icon:'wa', title: o.waTexto ? 'WhatsApp con el mensaje que le toca' : 'Abrir WhatsApp', 'aria-label':'WhatsApp', onclick: () => abrirExterno(waUrl(x.wa, o.waTexto)) }) : '',
     ...(o.botones || []).filter(Boolean), bMsj);
   pintarQP(); pintarPX();
   row.append(quien, etapa, pago, qp, px, acc);
@@ -1198,7 +1196,7 @@ function pintarHoy(r, viejo) {
        el('button', { cls:'btn', onclick: marcar(x, 'SIN_RESPUESTA', x.cadencia ? 'Sigue su cadencia' : 'Vuelve mañana para el seguimiento') }, 'Todavía no')] });
   const pintarPaso = x => {
     const canal = String(x.canal || '');
-    const boton = canal === 'Llamada' ? bLlamar(x) : canal === 'WhatsApp' ? bWhatsApp(x) : canal ? el('button', { cls:'btn sec', onclick: () => abrir(x.id, 'agenda') }, 'Agendar ' + canal.toLowerCase()) : bWhatsApp(x);
+    const boton = canal === 'Llamada' || canal === 'WhatsApp' ? bWhatsApp(x) : canal ? el('button', { cls:'btn sec', onclick: () => abrir(x.id, 'agenda') }, 'Agendar ' + canal.toLowerCase()) : bWhatsApp(x);
     const cuando = [x.hora ? 'a las ' + x.hora : '', canal ? 'por ' + canal : ''].filter(Boolean).join(' · ');
     return item(Object.assign({}, x, { jugada: '' }), '', {
       extra: cuando || x.atrasado > 0 ? el('div', { cls:'dato' }, cuando, x.atrasado > 0 ? el('span', { cls:'rojo' }, (cuando ? ' · ' : '') + 'atrasado ' + x.atrasado + (x.atrasado === 1 ? ' día' : ' días')) : '') : '',
@@ -1227,7 +1225,7 @@ function pintarHoy(r, viejo) {
     : x._t === 'resp' ? pintarRespuesta(x)
     : x._t === 'visita' ? tarjetaEnvio(x, x.texto, tx => api('api_accion', x.id, 'AVISO', x.clave, tx))
     : x._t === 'opc' ? (x.feedback ? filaEnvio(x) : item(x, 'Mandar opciones', { botones:[bOpciones(x)] }))
-    : item(x, ETQ_V[x.etapa] || '', { botones: x.deuda ? [bOpciones(x)] : [bLlamar(x), bWhatsApp(x)] }));
+    : item(x, ETQ_V[x.etapa] || '', { botones: x.deuda ? [bOpciones(x)] : [bWhatsApp(x)] }));
   // Leads: las 3 llamadas, los mensajes de la cadencia y los que ya contestaron pero falta saber qué buscan
   const yaHoy = x => x.intento > 0 && x.diasSin === 0;
   const leads = [].concat(L('llamar').filter(x => !yaHoy(x)).map(x => Object.assign({ _t:'llamar' }, x)), L('llamar').filter(yaHoy).map(x => Object.assign({ _t:'llamar' }, x)),
@@ -1242,11 +1240,10 @@ function pintarHoy(r, viejo) {
     x._t === 'llamar' && x.cerrar && !esEscritorio() ? tarjetaEnvio(x, cierreNC(x).ops[0].texto, cierreNC(x).enviar)
     : x._t === 'llamar' ? item(x, '', { extra: [x.ultimo ? el('div', { cls:'dato' }, 'Último intento: ' + x.ultimo) : '',
         yaHoy(x) ? el('div', { cls:'dato', style:'color:var(--dorado-oscuro);font-weight:600' }, 'Ya lo intentaste hoy: probá en otro horario o por otro canal') : ''].filter(Boolean),
-      botones:[x.wa ? el('button', { cls:'btn pri ico', icon:'tel', 'data-cel':'1', 'aria-label':'Llamar', onclick: () => abrirExterno(waUrl(x.wa)) }) : '',
-        x.wa ? el('button', { cls:'btn sec ico', icon:'wa', 'data-cel':'1', 'aria-label':'WhatsApp', onclick: () => abrirExterno(waUrl(x.wa, ((x.opciones || [])[0] || {}).texto)) }) : '',
+      botones:[x.wa ? el('button', { cls:'btn pri ico', icon:'wa', 'data-cel':'1', 'aria-label':'WhatsApp', onclick: () => abrirExterno(waUrl(x.wa, ((x.opciones || [])[0] || {}).texto)) }) : '',
         x.cerrar ? '' : bRegistrar(x, 'Hablamos', true), x.cerrar ? '' : bNoContestoLead(x, aCerrar(x))], acc:'lead', mensaje: x.cerrar ? cierreNC(x) : undefined })
     : x._t === 'msj' ? filaEnvio(x)
-    : item(x, 'Calificar', { botones:[bLlamar(x), bAbrir(x, 'Cargar búsqueda')] });
+    : item(x, 'Calificar', { botones:[bWhatsApp(x), bAbrir(x, 'Cargar búsqueda')] });
   sec('leads', 'Leads', 'intentos y calificar', 'Ningún lead para hoy.', leads, pintarLead);
   // Notas sueltas: lo que anotaste con el atajo y todavía no asignaste a nadie (se ordena acá; + para anotar)
   const cuerpoNotas = el('div');
@@ -2081,11 +2078,10 @@ async function abrir(id, seg, ya) {
     const dir = [d['VENDE DIRECCION'], d['VENDE BARRIO']].filter(Boolean).join(', ');
     const q = '"' + (d['VENDE DIRECCION'] || '') + '" (site:zonaprop.com.ar OR site:argenprop.com OR site:mercadolibre.com.ar)';
     const compra = !!d['BUSCA TIPO'];
-    // Arriba de Qué pasó: Llamar · No contestó · WhatsApp (solo ícono), en una fila
-    const botonesContacto = el('div', { cls:'fila3' },
-      r.wa ? el('button', { cls:'btn pri', icon:'tel', onclick: () => abrirExterno(waUrl(r.wa)) }, 'Llamar') : el('button', { cls:'btn', disabled:'' }, 'Sin tel'),
-      el('button', { cls:'btn', onclick: () => accion('LLAMADA_NO') }, 'No contestó'),
-      el('button', { cls:'btn sec ico', icon:'wa', 'aria-label':'WhatsApp', onclick: () => r.wa ? abrirExterno(waUrl(r.wa)) : toast('Falta un teléfono válido', true) }));
+    // Arriba de Qué pasó: WhatsApp (llamás por ahí) · No contestó
+    const botonesContacto = el('div', { cls:'fila3', style:'grid-template-columns:1fr 1fr' },
+      r.wa ? el('button', { cls:'btn pri', icon:'wa', onclick: () => abrirExterno(waUrl(r.wa)) }, 'WhatsApp') : el('button', { cls:'btn', disabled:'' }, 'Sin tel'),
+      el('button', { cls:'btn', onclick: () => accion('LLAMADA_NO') }, 'No contestó'));
     const herramientas = el('div', {},
       vendedorNoCaptado ? el('div', { style:'margin-top:12px' },
         dir ? el('button', { cls:'btn ancho', onclick: () => abrirExterno('https://www.google.com/search?q=' + encodeURIComponent(q)) }, 'Buscar en portales: ' + dir)
