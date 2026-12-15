@@ -401,40 +401,47 @@
     main { max-width:1180px; padding:20px 32px 48px; }
     .top img { flex:none; } .top .fecha { display:none; }
     /* Planilla: una fila por persona. Quién | Etapa | Pago | Qué pasó | Próximo paso | acciones. Las celdas se editan ahí. */
-    #lista .fila { display:grid; grid-template-columns:minmax(0, 1.3fr) 118px 140px minmax(0, 1.25fr) minmax(0, 1.15fr) 272px; column-gap:16px; align-items:start; }
-    #lista .fila.cab { padding:4px 16px 6px 20px; font-size:11px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--tinta-suave); }
-    #lista .t.fila { padding:10px 16px 10px 20px; margin-bottom:5px; cursor:default; }
-    #lista .t.fila:focus-within { overflow:visible; z-index:5; }   /* el editor de la celda flota afuera de la fila sin cortarse */
-    #lista .t.fila:hover { border-color:#CFC8B4; }
-    #lista .t.fila > * { min-width:0; }
-    #lista .t.fila.hecho:not(:focus-within):not(.abierta) { opacity:.5; }
-    .fila .c-quien .nom { cursor:pointer; font-weight:700; } .fila .c-quien .nom:hover { text-decoration:underline; }
-    .fila small { display:block; font-size:12.5px; color:var(--tinta-suave); margin-top:1px; line-height:1.35; }
-    .fila small.sug { color:var(--dorado-oscuro); }
-    .fila select { font-size:13.5px; padding:5px 6px; min-height:0; border-radius:8px; border:1px solid transparent; background:none; width:100%; cursor:pointer; }
-    .fila select:hover, .fila select:focus { border-color:var(--linea); background:var(--blanco); }
-    .fila .tenue { color:var(--tinta-suave); font-size:13.5px; padding:5px 6px; display:inline-block; }
-    .fila .dots { display:flex; gap:3px; margin-top:6px; } .fila .dots i { width:7px; height:7px; border-radius:50%; background:var(--linea); } .fila .dots i.on { background:var(--verde); }
-    .fila .celda { position:relative; border:1px solid transparent; border-radius:8px; padding:5px 8px; margin:-5px -8px; cursor:text; font-size:14px; line-height:1.35; min-height:30px; }
-    .fila .celda:hover { border-color:var(--linea); background:var(--blanco); }
-    .fila .celda .vacio { color:var(--tinta-suave); font-style:italic; padding:0; }
-    .fila .c-px.rojo > span { color:var(--alerta); font-weight:600; } .fila .c-px.rojo > small:first-of-type { color:var(--alerta); }
+    #lista .pl { display:grid; grid-template-columns:minmax(0, 1.3fr) 118px 140px minmax(0, 1.4fr) minmax(0, 1.4fr) 236px; column-gap:16px; align-items:start; }
+    #lista .pl.cart { grid-template-columns:minmax(0, 1.3fr) 118px 140px minmax(0, 1.6fr) minmax(0, 1.6fr) 84px; }
+    /* Un segmento = un bloque: filas pegadas, separadas por una línea */
+    #lista .t.pl { margin:0; border-radius:0; border-bottom-width:0; }
+    #lista .pl.cab + .t.pl { border-radius:14px 14px 0 0; }
+    #lista .t.pl:not(:has(+ .t.pl)) { border-bottom-width:1px; border-radius:0 0 14px 14px; margin-bottom:10px; }
+    #lista .pl.cab + .t.pl:not(:has(+ .t.pl)) { border-radius:14px; }
+    .pl .campana { display:inline-flex; align-items:center; gap:3px; margin-left:6px; color:var(--verde-profundo); font-weight:600; } .pl .campana svg { width:12px; height:12px; }
+    #lista .pl.cab { background:none; border:0; box-shadow:none; margin:0; padding:4px 16px 6px 20px; font-size:11px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--tinta-suave); }
+    #lista .t.pl { padding:10px 16px 10px 20px; cursor:default; }
+    #lista .t.pl:focus-within { overflow:visible; z-index:5; }   /* el editor de la celda flota afuera de la fila sin cortarse */
+    #lista .t.pl:hover { background:#FDFCF8; }
+    #lista .t.pl > * { min-width:0; }
+    #lista .t.pl.hecho:not(:focus-within):not(.abierta) { opacity:.5; }
+    .pl .c-quien .nom { cursor:pointer; font-weight:700; } .pl .c-quien .nom:hover { text-decoration:underline; }
+    .pl small { display:block; font-size:12.5px; color:var(--tinta-suave); margin-top:1px; line-height:1.35; }
+    .pl small.sug { color:var(--dorado-oscuro); }
+    .pl select { font-size:13.5px; padding:5px 6px; min-height:0; border-radius:8px; border:1px solid transparent; background:none; width:100%; cursor:pointer; }
+    .pl select:hover, .pl select:focus { border-color:var(--linea); background:var(--blanco); }
+    .pl .tenue { color:var(--tinta-suave); font-size:13.5px; padding:5px 6px; display:inline-block; }
+    .pl .dots { display:flex; gap:3px; margin-top:6px; } .pl .dots i { width:7px; height:7px; border-radius:50%; background:var(--linea); } .pl .dots i.on { background:var(--verde); }
+    .pl .celda { position:relative; border:1px solid transparent; border-radius:8px; padding:5px 8px; margin:-5px -8px; cursor:text; font-size:14px; line-height:1.35; min-height:30px; }
+    .pl .celda:hover { border-color:var(--linea); background:var(--blanco); }
+    .pl .celda .vacio { color:var(--tinta-suave); font-style:italic; padding:0; }
+    .pl .c-px.rojo > span { color:var(--alerta); font-weight:600; } .pl .c-px.rojo > small:first-of-type { color:var(--alerta); }
     /* Editor de la celda: flota encima, más ancho que la celda (no se corta) */
-    .fila .editor { position:absolute; z-index:6; top:-2px; left:-2px; width:max(100%, 380px); border:1.5px solid var(--verde-profundo); border-radius:10px; background:var(--blanco); padding:8px; box-shadow:0 8px 24px rgba(20,35,29,.12); cursor:default; }
-    .fila .c-px .editor { left:auto; right:-2px; }
-    .fila .editor input { width:100%; border:0; outline:0; padding:4px; font-size:14px; min-height:0; }
-    .fila .editor input[type=date] { border:1px solid var(--linea); border-radius:8px; margin-top:6px; width:auto; }
-    .fila .editor .chips { display:flex; flex-wrap:wrap; gap:5px; margin-top:6px; }
-    .fila .editor .pista { font-size:11.5px; color:var(--tinta-suave); margin-top:6px; }
-    .fila .acc { margin-top:0; display:flex; gap:6px; justify-content:flex-end; align-items:center; flex-wrap:wrap; }
-    .fila .acc .btn { flex:none; width:auto; min-height:36px; padding:0 12px; font-size:14px; white-space:nowrap; }
-    .fila .acc .btn.ico { flex:0 0 34px; width:34px; min-width:0; padding:0; background:none; border-color:transparent; color:var(--verde-profundo); }
-    .fila .acc .btn.ico:hover { background:var(--verde-claro); }
-    .fila:not(:hover):not(.abierta) .acc .btn.pri { background:var(--blanco); border-color:var(--linea); color:var(--tinta); }
-    .fila .acc .btn.pri.cerrar { background:var(--alerta); border-color:var(--alerta); color:#fff; }
-    .fila:not(:hover):not(.abierta) .acc .btn.pri.cerrar { background:var(--blanco); color:var(--alerta); }
-    #lista .t.fila > .inline { grid-column:1 / -1; }
-    #lista .t.fila.abierta { border-color:var(--verde-profundo); }
+    .pl .editor { position:absolute; z-index:6; top:-2px; left:-2px; width:max(100%, 380px); border:1.5px solid var(--verde-profundo); border-radius:10px; background:var(--blanco); padding:8px; box-shadow:0 8px 24px rgba(20,35,29,.12); cursor:default; }
+    .pl .c-px .editor { left:auto; right:-2px; }
+    .pl .editor input { width:100%; border:0; outline:0; padding:4px; font-size:14px; min-height:0; }
+    .pl .editor input[type=date] { border:1px solid var(--linea); border-radius:8px; margin-top:6px; width:auto; }
+    .pl .editor .chips { display:flex; flex-wrap:wrap; gap:5px; margin-top:6px; }
+    .pl .editor .pista { font-size:11.5px; color:var(--tinta-suave); margin-top:6px; }
+    .pl .acc { margin-top:0; display:flex; gap:6px; justify-content:flex-end; align-items:center; flex-wrap:wrap; }
+    .pl .acc .btn { flex:none; width:auto; min-height:36px; padding:0 12px; font-size:14px; white-space:nowrap; }
+    .pl .acc .btn.ico { flex:0 0 34px; width:34px; min-width:0; padding:0; background:none; border-color:transparent; color:var(--verde-profundo); }
+    .pl .acc .btn.ico:hover { background:var(--verde-claro); }
+    .pl:not(:hover):not(.abierta) .acc .btn.pri { background:var(--blanco); border-color:var(--linea); color:var(--tinta); }
+    .pl .acc .btn.pri.cerrar { background:var(--alerta); border-color:var(--alerta); color:#fff; }
+    .pl:not(:hover):not(.abierta) .acc .btn.pri.cerrar { background:var(--blanco); color:var(--alerta); }
+    #lista .t.pl > .inline { grid-column:1 / -1; }
+    #lista .t.pl.abierta { background:#FDFCF8; }
     .inline .chips { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px; }
     .inline { background:#FBFAF6; border:1px solid var(--linea); border-radius:12px; padding:14px; margin-top:10px; cursor:default; }
     .inline h5 { margin:0 0 8px; font-size:12px; letter-spacing:.06em; text-transform:uppercase; color:var(--tinta-suave); }
@@ -475,12 +482,13 @@
 
 <script>
 const VERSION = '59';
-const COMPILACION = '59.0';   // cambia con cada ajuste de la app (sin cambiar Code.gs): se ve en Ajustes                               // tiene que coincidir con VERSION en Code.gs
+const COMPILACION = '59.1';   // cambia con cada ajuste de la app (sin cambiar Code.gs): se ve en Ajustes                               // tiene que coincidir con VERSION en Code.gs
 const waUrl = (tel, texto) => 'https://wa.me/' + tel + (texto ? '?text=' + encodeURIComponent(texto) : '');   // abre la app de WhatsApp instalada
 const BLOQUEO_MIN = 60;                            // minutos en segundo plano antes de pedir Face ID de nuevo
 const LS = { url:'crm_url', key:'crm_key', cred:'crm_cred' };
 
 const ICON = {
+  aviso:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>',
   hoy:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
   buscar:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
   cartera:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/></svg>',
@@ -922,7 +930,7 @@ function filaPC(x, o) {
   o = o || {};
   const nombre = String(x.nombre).split(' - ')[0];
   const vende = x.vende ?? (!!x.vendedor || !!x.etapa), compraX = x.compra ?? compra(x), soloVende = vende && !compraX;
-  const row = el('div', { cls:'t fila' + (urgente(x) ? ' urge' : '') + (soloVende ? ' VEND' : '') });
+  const row = el('div', { cls:'t pl' + (o.cart ? ' cart' : '') + (urgente(x) ? ' urge' : '') + (soloVende ? ' VEND' : '') });
   // Guarda por detrás; si falla, deshace lo que cambió en pantalla
   const guardar = (fn, deshacer) => enCola(x.id, fn).catch(() => { deshacer(); row.classList.remove('hecho'); });
   const hecho = () => { if (o.enHoy) { row.classList.add('hecho'); tocado(x.id); } };
@@ -957,9 +965,10 @@ function filaPC(x, o) {
   const px = el('div', { cls:'c-px celda', title:'Tocá para cambiar el próximo paso', onclick: e => { if (!e.target.closest('.editor')) editarPX(); } });
   const pintarPX = () => {
     const p = x._px ? { txt: x._px.que || 'Lo decide el CRM', sub: x._px.f ? cuandoTxt(x._px.f) : '' }
-      : o.paso ? o.paso(x) : { txt: x.porque || x.accion || '', sub: x.atrasado > 0 ? 'Atrasado ' + x.atrasado + (x.atrasado === 1 ? ' día' : ' días') : 'Hoy' + (x.hora ? ' · ' + x.hora : ''), rojo: x.atrasado > 0 };
+      : o.paso ? o.paso(x) : { txt: x.porque || x.accion || x.evento || '', sub: x.atrasado > 0 ? 'Atrasado ' + x.atrasado + (x.atrasado === 1 ? ' día' : ' días') : 'Hoy', hora: x.hora, rojo: x.atrasado > 0 };
     px.classList.toggle('rojo', !!p.rojo);
-    px.replaceChildren(p.txt ? el('span', {}, p.txt) : el('span', { cls:'vacio' }, 'Sin próximo paso: ponelo'), p.sub ? el('small', {}, p.sub) : '',
+    px.replaceChildren(p.txt ? el('span', {}, p.txt) : el('span', { cls:'vacio' }, 'Sin próximo paso: ponelo'),
+      p.sub || p.hora ? el('small', {}, p.sub || '', p.hora ? el('span', { cls:'campana', icon:'aviso', title:'Te avisa el calendario a esa hora' }, p.hora) : '') : '',
       x.jugada && !x._px ? el('small', { cls:'sug' }, x.jugada) : '');
   };
   const editor = (celda, ...hijos) => { celda.querySelectorAll('.editor').forEach(e => e.remove()); const ed = el('div', { cls:'editor' }, ...hijos); celda.append(ed); return ed; };
@@ -1042,7 +1051,7 @@ function filaPC(x, o) {
   row.append(quien, etapa, pago, qp, px, acc);
   return row;
 }
-const cabeceraPC = () => el('div', { cls:'fila cab' }, ...['Quién', 'Etapa', 'Pago', 'Qué pasó', 'Próximo paso', ''].map(t => el('div', {}, t)));
+const cabeceraPC = cart => el('div', { cls:'pl cab' + (cart ? ' cart' : '') }, ...['Quién', 'Etapa', 'Pago', 'Qué pasó', 'Próximo paso', ''].map(t => el('div', {}, t)));
 // Respondió (en PC abre Qué pasó en la misma fila). Lo hice / Hablamos sobran en PC: lo hace la celda.
 const bRegistrar = (x, t, pri) => !esEscritorio() ? bAbrir(x, t, pri) : t === 'Respondió' ? el('button', { cls:'btn pri', onclick: e => e.currentTarget.closest('.t').editarQP() }, t) : '';
 const bOpciones = x => esEscritorio() ? el('button', { cls:'btn pri', onclick: e => opcionesEnFila(x, e.currentTarget.closest('.t')) }, 'Ver opciones') : bAbrir(x, 'Elegir opciones', true);
@@ -1320,8 +1329,8 @@ function tarjetaCartera(x) {
     : dias <= 0 ? 'Hoy' + (x.hora ? ' · ' + x.hora : '') + ' → ' + accion
     : (dias === 1 ? 'Mañana' : dia) + (x.hora ? ' · ' + x.hora : '') + ' → ' + accion;
   // PC: fila de la planilla (se edita ahí). Próximo paso: qué, y abajo cuándo.
-  if (esEscritorio()) return filaPC(x, { paso: () => !vf ? { txt:'', rojo:true }
-    : { txt: accion.charAt(0).toUpperCase() + accion.slice(1), sub: (dias < 0 && !crm ? cuandoTxt(vf) : dias <= 0 ? 'Hoy' : dias === 1 ? 'Mañana' : dia) + (x.hora ? ' · ' + x.hora : ''), rojo: dias < 0 && !crm } });
+  if (esEscritorio()) return filaPC(x, { cart:true, paso: () => !vf ? { txt:'', rojo:true }
+    : { txt: accion.charAt(0).toUpperCase() + accion.slice(1), sub: dias < 0 && !crm ? cuandoTxt(vf) : dias <= 0 ? 'Hoy' : dias === 1 ? 'Mañana' : dia, hora: x.hora, rojo: dias < 0 && !crm } });
   return el('div', { cls:'t tc', onclick: () => abrir(x.id, 'contacto') },
     el('div', { cls:'f1' }, el('span', { cls:'nom' }, String(x.nombre).split(' - ')[0]), el('span', { cls:'dias' + (frio ? ' rojo' : '') }, cuando)),
     que ? el('div', { cls:'que' }, que) : '',
@@ -1350,8 +1359,7 @@ function verBuscar() {
     const fuera = (titulo, ayuda, ys, dato) => plegado(titulo, ys.length, ayuda, () => ys.map(x => filaCartera(Object.assign({}, x, { vuelve: '' }), null, el('div', { cls:'dato' }, dato(x)))),
       el('div', { cls:'actual', style:'margin:4px 2px 8px' }, 'Para que vuelva a la Cartera: abrilo y tocá su estado, arriba.'));
     res.replaceChildren(
-      xs.length && esEscritorio() ? cabeceraPC() : '',
-      ...(xs.length ? grupos.filter(g => g[1].length).flatMap(([t, ys]) => [el('div', { cls:'sep-c' }, t, el('span', {}, ys.length)), ...ys.map(tarjetaCartera)])
+      ...(xs.length ? grupos.filter(g => g[1].length).flatMap(([t, ys]) => [el('div', { cls:'sep-c' }, t, el('span', {}, ys.length)), esEscritorio() ? cabeceraPC(true) : '', ...ys.map(x => tarjetaCartera(x))])
         : [el('div', { cls:'vacio' }, 'Nadie en este filtro.')]),
       datos.pausados ? fuera('Pausados', 'vuelven solos a Hoy', datos.pausados, x => 'Vuelve el ' + String(x.vuelve).slice(0, 5) + (x.para && x.para !== 'retomar' ? ' · ' + x.para : '')) : '',
       datos.archivados ? fuera('Archivados', 'no vuelven solos', datos.archivados, x => (x.motivo || 'Sin motivo') + (x.desde ? ' · desde ' + x.desde.slice(0, 5) : '')) : '');
