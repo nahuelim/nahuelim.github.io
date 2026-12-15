@@ -588,8 +588,8 @@ async function api(fn, ...args) {
     const soloLee = SOLO_LEE.includes(fn);
     let res;
     for (let i = 0; ; i++) {
-      // ponytail: tope de 120 s para que una respuesta colgada no deje la barra para siempre. Hoy tarda ~35 s en la compu:
-      // un tope más corto lo cortaría siempre. Si Hoy se hace rápido, bajar el tope de las lecturas.
+      // ponytail: tope de 120 s para que una respuesta colgada no deje la barra para siempre. Hoy ya tarda pocos segundos (caché en Code.gs),
+      // pero Apps Script a veces arranca lento: un tope corto cortaría esas respuestas.
       try { res = await fetch(url, { method:'POST', signal: AbortSignal.timeout(120000), headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body: JSON.stringify({ fn, args, k: key }) }); break; }
       catch (e) {
         if (!soloLee || i >= 2) { e.red = true; throw e; }
