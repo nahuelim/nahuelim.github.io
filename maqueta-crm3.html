@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Maqueta CRM · planilla</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  /* Maqueta: datos inventados. Una sola planilla: se edita en la celda y se guarda solo. */
+  :root { --crema:#F7F4EC; --blanco:#fff; --verde-claro:#E3EEE9; --linea:#E6E0D2; --tinta:#14231D; --suave:#5A635E; --tenue:#8A918C;
+    --verde:#006A4E; --vp:#005941; --dorado:#BEAF87; --rojo:#9B2A1C; --rojo-f:#F6E3E0; --amar-f:#FBF3DC; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:Inter, system-ui, sans-serif; background:var(--crema); color:var(--tinta); font-size:14px; }
+  button, input, select, textarea { font:inherit; color:inherit; }
+  svg { width:17px; height:17px; }
+  .side { position:fixed; inset:0 auto 0 0; width:220px; background:var(--tinta); color:var(--crema); display:flex; flex-direction:column; padding:20px 14px; }
+  .logo { display:flex; align-items:center; gap:10px; padding:0 8px 18px; }
+  .logo b { width:34px; height:34px; border:1.5px solid var(--dorado); color:var(--dorado); display:grid; place-items:center; font-size:14px; }
+  .buscar { background:rgba(247,244,236,.08); border-radius:10px; padding:9px 12px; color:rgba(247,244,236,.6); margin-bottom:18px; font-size:13px; }
+  .nav button { all:unset; cursor:pointer; display:flex; align-items:center; gap:12px; padding:10px 12px; border-radius:10px; color:rgba(247,244,236,.72); font-weight:500; width:100%; box-sizing:border-box; }
+  .nav button.on { background:rgba(190,175,135,.16); color:var(--crema); }
+  .nav .sep { height:1px; background:rgba(247,244,236,.1); margin:10px 6px; }
+  .nuevo { all:unset; cursor:pointer; text-align:center; background:var(--dorado); color:var(--tinta); font-weight:700; border-radius:10px; padding:11px; margin-top:auto; }
+  main { margin-left:220px; padding:24px 32px 80px; }
+  .cab { display:flex; align-items:center; gap:14px; margin-bottom:16px; }
+  .cab h1 { margin:0; font-size:24px; }
+  .cab .fecha { color:var(--suave); }
+  /* Filtros: la misma planilla, distinto recorte */
+  .filtros { display:flex; gap:6px; margin-left:auto; }
+  .filtros button { border:1px solid var(--linea); background:var(--blanco); border-radius:999px; padding:7px 14px; cursor:pointer; font-weight:500; }
+  .filtros button.on { background:var(--tinta); border-color:var(--tinta); color:var(--crema); }
+  .filtros button i { font-style:normal; font-weight:700; margin-left:6px; opacity:.7; }
+  .filtros button.rojo i { color:#E8836F; opacity:1; }
+  .ayuda { color:var(--tenue); font-size:13px; margin:0 2px 10px; }
+  .ayuda kbd { border:1px solid var(--linea); border-bottom-width:2px; border-radius:4px; padding:0 5px; font-size:12px; background:var(--blanco); }
+
+  table { width:100%; border-collapse:separate; border-spacing:0; background:var(--blanco); border:1px solid var(--linea); border-radius:14px; overflow:hidden; }
+  th { text-align:left; font-size:11px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--suave); padding:10px 12px; background:#FBFAF6; border-bottom:1px solid var(--linea); }
+  td { padding:9px 12px; border-bottom:1px solid var(--linea); vertical-align:top; }
+  tr:last-child td { border-bottom:0; }
+  tr.f:hover td { background:#FDFCF8; }
+  tr.grp td { background:#FBFAF6; font-size:11px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--suave); padding:7px 12px; }
+  tr.grp.rojo td { color:var(--rojo); background:#FCF4F2; }
+  td.quien { width:250px; position:relative; }
+  td.quien::before { content:''; position:absolute; left:0; top:10px; bottom:10px; width:3px; border-radius:0 3px 3px 0; background:var(--banda, transparent); }
+  td.quien b { display:block; font-size:14.5px; cursor:pointer; } td.quien b:hover { text-decoration:underline; }
+  td.quien small { color:var(--suave); font-size:12.5px; display:block; margin-top:1px; }
+  /* Celdas que se editan: se ven como texto, al pasar el mouse se nota que se pueden tocar */
+  .ed { display:block; width:100%; min-height:34px; border:1px solid transparent; border-radius:8px; padding:6px 8px; margin:-6px -8px; background:none; text-align:left; cursor:text; line-height:1.35; }
+  .ed:hover { border-color:var(--linea); background:var(--blanco); }
+  .ed small { display:block; color:var(--tenue); font-size:12px; }
+  .ed.vacio { color:var(--tenue); font-style:italic; }
+  .ed.rojo b { color:var(--rojo); }
+  select.ed { cursor:pointer; appearance:none; font-weight:500; }
+  .pill { display:inline-block; border-radius:6px; padding:1px 7px; font-size:12.5px; font-weight:600; background:var(--verde-claro); color:var(--vp); }
+  .pill.amar { background:var(--amar-f); color:#7A5F0B; }
+  .dots { display:flex; gap:3px; margin-top:5px; } .dots i { width:7px; height:7px; border-radius:50%; background:var(--linea); } .dots i.on { background:var(--verde); }
+  /* Editor dentro de la celda */
+  .editor { border:1.5px solid var(--verde); border-radius:10px; background:var(--blanco); padding:8px; margin:-6px -8px; box-shadow:0 6px 18px rgba(20,35,29,.08); }
+  .editor input[type=text], .editor input:not([type]) { width:100%; border:0; outline:0; padding:4px; font-size:14px; }
+  .chips { display:flex; flex-wrap:wrap; gap:5px; margin-top:6px; }
+  .chip { border:1px solid var(--linea); background:var(--blanco); border-radius:999px; padding:3px 10px; font-size:12.5px; cursor:pointer; }
+  .chip.on { background:var(--vp); border-color:var(--vp); color:var(--crema); }
+  .editor .pista { font-size:11.5px; color:var(--tenue); margin-top:6px; }
+  td.acc { width:1%; white-space:nowrap; text-align:right; }
+  .b { border:1px solid var(--linea); background:var(--blanco); border-radius:9px; padding:7px 12px; font-weight:600; cursor:pointer; font-size:13px; }
+  .b.pri { background:var(--vp); border-color:var(--vp); color:var(--crema); }
+  .b.ico { width:34px; height:34px; padding:0; display:inline-grid; place-items:center; color:var(--vp); border-color:transparent; }
+  .b.ico:hover { background:var(--verde-claro); }
+  tr.f:not(:hover):not(.abierta) .b.pri { background:var(--blanco); border-color:var(--linea); color:var(--tinta); }
+  .b.pri.cerrar { background:var(--rojo); border-color:var(--rojo); color:#fff; }
+  tr.f:not(:hover):not(.abierta) .b.pri.cerrar { color:var(--rojo); }
+  tr.det td { background:#FBFAF6; padding:12px 16px 16px; }
+  .msg { width:100%; min-height:70px; border:1px solid var(--linea); border-radius:10px; padding:10px 12px; font-size:14px; resize:vertical; background:var(--blanco); }
+  .pie { display:flex; align-items:center; gap:8px; margin-top:10px; }
+  .pie .izq { margin-right:auto; font-size:12.5px; color:var(--suave); }
+  .props { display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; margin-bottom:10px; }
+  .prop { display:flex; gap:8px; border:1.5px solid var(--vp); border-radius:10px; padding:9px 10px; background:var(--blanco); font-size:13px; cursor:pointer; }
+  .prop.off { border-color:var(--linea); opacity:.5; }
+  .prop a { color:var(--vp); font-weight:600; font-size:12.5px; margin-right:10px; }
+  .toast { position:fixed; bottom:24px; left:calc(50% + 110px); transform:translateX(-50%); background:var(--tinta); color:var(--crema); padding:10px 18px; border-radius:10px; font-weight:500; opacity:0; transition:opacity .2s; pointer-events:none; }
+  .toast.on { opacity:1; }
+  .nota { margin-top:18px; color:var(--tenue); font-size:12.5px; }
+</style>
+</head>
+<body>
+<aside class="side">
+  <div class="logo"><b>NL</b><span>Nahuel Lim</span></div>
+  <div class="buscar">Buscar…</div>
+  <nav class="nav"><button class="on">Planilla</button><div class="sep"></div><button>Búsquedas ↗</button><button>Propiedades</button><button>Estadísticas</button></nav>
+  <button class="nuevo">+ Nuevo contacto</button>
+</aside>
+<main>
+  <div class="cab"><h1>Planilla</h1><span class="fecha">Martes 15 de diciembre</span>
+    <div class="filtros" id="filtros"></div></div>
+  <div class="ayuda">Tocá una celda para cambiarla. <kbd>Enter</kbd> guarda y pasa a la siguiente, <kbd>Esc</kbd> cancela. No hay botón Guardar: se guarda solo.</div>
+  <table><thead><tr><th>Quién</th><th>Etapa</th><th>Pago</th><th>Qué pasó</th><th>Próximo paso</th><th></th></tr></thead><tbody id="cuerpo"></tbody></table>
+  <div class="nota">Maqueta con datos inventados. Probá: Ramiro → “Mensaje listo” · Marina → “Ver opciones” · Paula → “Cerrar: no contesta” · cualquier “Qué pasó” o “Próximo paso”.</div>
+</main>
+<div class="toast" id="toast"></div>
+<script>
+const ic = n => ({ tel:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>',
+  wa:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 21l1.6-4.6A8.5 8.5 0 1 1 7.6 19.4z"/></svg>' })[n];
+// g: grupo · t: tipo de fila (lead, opc, fb, conf, comun, cerrar)
+const D = [
+  { g:'atr', n:'Marina Ferraro', s:'Compra PH 3 amb Caballito · 180k', banda:'#9B2A1C', et:'Buscando', pago:'Cash', qp:'Llamada: quiere patio sí o sí', qd:'10/12', px:'Mandarle opciones', pd:'Ayer', rojo:1, t:'opc' },
+  { g:'atr', n:'Diego Salvatierra', s:'Vende Depto 2 amb Almagro · 135k', banda:'#005941', et:'En venta', pago:'—', qp:'WhatsApp: pregunta por visitas', qd:'7/12', px:'Contarle las 2 visitas', pd:'Ayer', rojo:1, t:'comun' },
+  { g:'hoy', n:'Ramiro Echagüe', s:'Compra Depto 3 amb Caballito · 170k', et:'Opciones', pago:'Cred aprobado', qp:'Le mandaste 3 opciones', qd:'Ayer', px:'¿Cuál descartarías?', pd:'Hoy', t:'fb' },
+  { g:'hoy', n:'Tomás Arriola', s:'Compra 4 amb Devoto · 250k', et:'Visita', pago:'Cash', qp:'Visita agendada Habana 3820', qd:'12/12', px:'Confirmar visita de mañana', pd:'Hoy 12:00', t:'conf' },
+  { g:'hoy', n:'Sofía Quintana', s:'Compra PH Flores · 160k', et:'Reserva', pago:'Cred en trámite', qp:'Llamada: firma el jueves', qd:'Ayer', px:'Pedirle la contraficha', pd:'Hoy 15:00', t:'comun' },
+  { g:'leads', n:'Paula Rinaldi', s:'Lead C21 · entró 21/11', et:'lead', it:10, pago:'', qp:'WhatsApp, no contestó', qd:'12/12', px:'Último intento hecho', pd:'Hoy', t:'cerrar' },
+  { g:'leads', n:'Lucas Benítez', s:'Lead Instagram · entró 13/12', et:'lead', it:2, pago:'', qp:'Llamada, no atendió', qd:'Ayer', px:'Intento 3 de 10', pd:'Hoy', t:'lead' },
+  { g:'leads', n:'Carla Méndez', s:'Lead C21 · entró hoy', et:'lead', it:0, pago:'', qp:'', qd:'', px:'Primer llamado', pd:'Hoy', t:'lead' },
+  { g:'cart', n:'Valeria Montes', s:'Vende PH 4 amb Villa del Parque · 220k', banda:'#005941', et:'Captar', pago:'—', qp:'Llamada: lo piensa con el marido', qd:'11/12', px:'Llamar para prelisting', pd:'Vie 18', t:'comun' },
+  { g:'cart', n:'Federico Sanz', s:'Compra Depto 2 amb Palermo · 140k', et:'Buscando', pago:'', qp:'WhatsApp: le pasé fichas', qd:'9/12', px:'', pd:'', t:'comun' },
+];
+const GRUPOS = { atr:['Atrasados', 'rojo'], hoy:['Para hoy', ''], leads:['Leads de hoy', ''], cart:['Resto de la cartera', ''] };
+const FILTROS = [['hoy','Hoy', x => x.g !== 'cart'], ['leads','Leads', x => x.et === 'lead'], ['cart','Cartera', x => x.et !== 'lead'], ['todos','Todos', () => true]];
+const ETAPAS = ['Buscando','Opciones','Visita','Reserva','Captar','Prelisting','ACM','En venta'];
+const PAGOS = ['','Cash','Cred aprobado','Cred en trámite','Cred sin confirmar','Vende'];
+let filtro = 'hoy';
+const $ = s => document.querySelector(s);
+let tt; const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 1700); };
+
+function pintar() {
+  $('#filtros').innerHTML = FILTROS.map(([k, t, f]) => `<button class="${k === filtro ? 'on' : ''} ${k === 'hoy' ? 'rojo' : ''}" onclick="filtro='${k}';pintar()">${t}<i>${D.filter(f).length}</i></button>`).join('');
+  const f = FILTROS.find(x => x[0] === filtro)[2];
+  let html = '';
+  Object.keys(GRUPOS).forEach(g => {
+    const xs = D.map((x, i) => [x, i]).filter(([x]) => x.g === g && f(x));
+    if (!xs.length) return;
+    html += `<tr class="grp ${GRUPOS[g][1]}"><td colspan="6">${GRUPOS[g][0]} · ${xs.length}</td></tr>`;
+    xs.forEach(([x, i]) => html += fila(x, i));
+  });
+  $('#cuerpo').innerHTML = html;
+}
+function fila(x, i) {
+  const etapa = x.et === 'lead'
+    ? `<span class="pill amar" style="white-space:nowrap">Intento ${x.it}/10</span><div class="dots">${Array.from({ length:10 }, (_, k) => `<i class="${k < x.it ? 'on' : ''}"></i>`).join('')}</div>`
+    : `<select class="ed" onchange="toast('Etapa: '+this.value+' · guardado')">${ETAPAS.map(e => `<option ${e === x.et ? 'selected' : ''}>${e}</option>`).join('')}</select>`;
+  const pago = x.et === 'lead' ? '' : `<select class="ed" onchange="toast('Forma de pago: '+(this.value||'—')+' · guardado')">${PAGOS.map(p => `<option ${p === x.pago ? 'selected' : ''} value="${p}">${p || '—'}</option>`).join('')}</select>`;
+  const qp = `<button class="ed ${x.qp ? '' : 'vacio'}" onclick="editarQP(this,${i})">${x.qp || 'Anotar qué pasó'}${x.qd ? `<small>${x.qd}</small>` : ''}</button>`;
+  const px = `<button class="ed ${x.rojo ? 'rojo' : ''} ${x.px ? '' : 'vacio'}" onclick="editarPX(this,${i})">${x.px ? `<b>${x.px}</b><small>${x.pd}</small>` : 'Sin próximo paso: ponelo'}</button>`;
+  const prin = { opc:`<button class="b pri" onclick="detalle(this,${i},'opc')">Ver opciones</button>`,
+    fb:`<button class="b pri" onclick="detalle(this,${i},'fb')">Mensaje listo</button>`,
+    conf:`<button class="b pri" onclick="detalle(this,${i},'conf')">Mensaje listo</button>`,
+    lead:`<button class="b pri" onclick="noContesto(this,${i})">No contestó</button>`,
+    cerrar:`<button class="b pri cerrar" onclick="detalle(this,${i},'cerrar')">Cerrar: no contesta</button>`, comun:'' }[x.t];
+  return `<tr class="f" id="r${i}"><td class="quien" style="--banda:${x.banda || 'transparent'}"><b onclick="toast('Abre la ficha completa al costado')">${x.n}</b><small>${x.s}</small></td>
+    <td style="width:120px">${etapa}</td><td style="width:160px">${pago}</td><td style="min-width:260px">${qp}</td><td style="width:220px">${px}</td>
+    <td class="acc"><button class="b ico" title="Llamar">${ic('tel')}</button><button class="b ico" title="WhatsApp">${ic('wa')}</button> ${prin}</td></tr>`;
+}
+// Qué pasó: canal + texto. Enter guarda y salta a Próximo paso (el registro completo en dos celdas, sin abrir nada).
+function editarQP(b, i) {
+  const x = D[i], td = b.parentNode;
+  td.innerHTML = `<div class="editor"><input placeholder="¿Qué se habló? (Enter guarda)" value=""><div class="chips">${['Llamada','WhatsApp','Visita','No atendió'].map((c, k) => `<span class="chip ${k === 0 ? 'on' : ''}" onclick="this.parentNode.querySelectorAll('.chip').forEach(e=>e.classList.remove('on'));this.classList.add('on')">${c}</span>`).join('')}</div><div class="pista">Enter: guarda y pasa a Próximo paso · Esc: cancela</div></div>`;
+  const inp = td.querySelector('input'); inp.focus();
+  inp.onkeydown = e => {
+    if (e.key === 'Escape') return pintar();
+    if (e.key !== 'Enter') return;
+    const canal = td.querySelector('.chip.on').textContent;
+    x.qp = canal + (inp.value ? ': ' + inp.value : ''); x.qd = 'Hoy';
+    pintar(); toast('Guardado en el historial');
+    editarPX(document.querySelector(`#r${i} td:nth-child(5) .ed`), i);
+  };
+}
+// Próximo paso: cuándo (un toque) + qué. Enter guarda.
+function editarPX(b, i) {
+  const x = D[i], td = b.parentNode;
+  let cuando = 'Mañana';
+  td.innerHTML = `<div class="editor"><input placeholder="¿Qué sigue?" value="${x.px && !x.rojo ? x.px : ''}"><div class="chips">${['Hoy','Mañana','2 días','1 semana','15 días','Fecha…'].map(c => `<span class="chip ${c === cuando ? 'on' : ''}">${c}</span>`).join('')}</div><div class="pista">Enter guarda · Esc cancela</div></div>`;
+  td.querySelectorAll('.chip').forEach(c => c.onclick = () => { td.querySelectorAll('.chip').forEach(e => e.classList.remove('on')); c.classList.add('on'); cuando = c.textContent; td.querySelector('input').focus(); });
+  const inp = td.querySelector('input'); inp.focus();
+  inp.onkeydown = e => {
+    if (e.key === 'Escape') return pintar();
+    if (e.key !== 'Enter' || !inp.value.trim()) return;
+    x.px = inp.value.trim(); x.pd = cuando; x.rojo = 0; x.g = cuando === 'Hoy' ? 'hoy' : 'cart';
+    pintar(); toast('Próximo paso: ' + cuando + ' · guardado');
+  };
+}
+function noContesto(b, i) {
+  b.parentNode.innerHTML = ['Llamada','WhatsApp','Instagram'].map(c => `<button class="b" onclick="D[${i}].it++;D[${i}].qp='${c}, no contestó';D[${i}].qd='Hoy';D[${i}].g='cart';pintar();toast('Intento registrado: ${c} · vuelve en su fecha')">${c}</button>`).join(' ');
+}
+const MSJ = {
+  fb: n => [['Principal', `Hola ${n}! De las opciones que te pasé, ¿cuál descartarías y por qué? Así afino la búsqueda.`],
+    ['Más corto', `${n}, ¿cuál de las opciones descartarías? 🙂`], ['Con propuesta', `Hola ${n}! ¿Cuál descartarías y por qué? Si alguna te cerró, coordinamos para verla esta semana.`]],
+  conf: n => [['Principal', `Hola ${n}! Te confirmo la visita de mañana a las 10:30 en Habana 3820. ¿Seguimos en pie?`]],
+  cerrar: n => [['Principal', `Hola ${n}, qué lástima no haber tenido la oportunidad de ayudarte. Cierro tu búsqueda por ahora; si cambia algo, avisame.`],
+    ['Más cálido', `${n}, una lástima no haber podido ayudarte esta vez. Cierro tu búsqueda por ahora; cuando quieras retomarla, escribime y arrancamos.`]],
+};
+const DESPUES = { fb:'queda registrado · si no contesta, vuelve mañana', conf:'queda registrado', cerrar:'se archiva como “No contesta” y vuelve sola a Hoy en 45 días' };
+function detalle(b, i, k) {
+  const tr = b.closest('tr'), x = D[i], n = x.n.split(' ')[0];
+  if (tr.nextElementSibling && tr.nextElementSibling.classList.contains('det')) { tr.nextElementSibling.remove(); tr.classList.remove('abierta'); return; }
+  tr.classList.add('abierta');
+  const det = document.createElement('tr'); det.className = 'det';
+  if (k === 'opc') {
+    const P = [['Acoyte 540', 'PH 3 amb · 82 m² · patio', 175], ['Rosario 820', 'PH 3 amb · 90 m² · patio', 182], ['Guayaquil 310', 'PH 3 amb · 78 m² · terraza', 169]];
+    det.innerHTML = `<td colspan="6"><div class="props">${P.map(p => `<label class="prop"><input type="checkbox" checked onchange="this.parentNode.classList.toggle('off',!this.checked);armar(${i})"><div><b>${p[0]}</b> · USD ${p[2]}.000<br><span style="color:var(--suave)">${p[1]}</span><br><a>Mía ↗</a><a>Original ↗</a></div></label>`).join('')}</div>
+      <textarea class="msg" style="min-height:120px"></textarea><div class="pie"><span class="izq">Después: quedan como enviadas · mañana te aparece “¿Cuál descartarías?”</span><a style="color:var(--vp);font-weight:600;margin-right:8px">Generador ↗</a><button class="b pri" onclick="enviar(${i},'opc')">Abrir WhatsApp con el mensaje</button></div></td>`;
+    tr.after(det); det.P = P; armar(i); return;
+  }
+  const ops = MSJ[k](n);
+  det.innerHTML = `<td colspan="6"><div class="chips" style="margin:0 0 8px">${ops.map((o, j) => `<span class="chip ${j ? '' : 'on'}" data-j="${j}">${o[0]}</span>`).join('')}</div>
+    <textarea class="msg">${ops[0][1]}</textarea><div class="pie"><span class="izq">Después: ${DESPUES[k]}</span><button class="b" onclick="this.closest('tr').previousElementSibling.classList.remove('abierta');this.closest('tr').remove()">Cancelar</button><button class="b pri" onclick="enviar(${i},'${k}')">Abrir WhatsApp con el mensaje</button></div></td>`;
+  det.querySelectorAll('.chip').forEach(c => c.onclick = () => { det.querySelectorAll('.chip').forEach(e => e.classList.remove('on')); c.classList.add('on'); det.querySelector('textarea').value = ops[c.dataset.j][1]; });
+  tr.after(det);
+}
+function armar(i) {
+  const det = $('#r' + i).nextElementSibling, n = D[i].n.split(' ')[0];
+  const sel = det.P.filter((p, k) => !det.querySelectorAll('.prop')[k].classList.contains('off'));
+  det.querySelector('textarea').value = `Hola ${n}! Te paso ${sel.length} opciones que encajan con lo que buscás:\n\n` + sel.map(p => `• ${p[0]} — USD ${p[2]}.000\nnahuelim.com.ar/fichas/${p[0].toLowerCase().replace(/ /g, '-')}`).join('\n\n') + `\n\n¿Cuál te gustaría ir a ver?`;
+}
+function enviar(i, k) {
+  const x = D[i];
+  if (k === 'cerrar') { D.splice(i, 1); pintar(); return toast('Se abrió WhatsApp con el mensaje · archivado “No contesta” · vuelve el 29/1'); }
+  x.qp = { opc:'Le mandaste 3 opciones', fb:'Le preguntaste cuál descartaría', conf:'Le confirmaste la visita' }[k]; x.qd = 'Hoy';
+  x.px = { opc:'¿Cuál descartarías?', fb:'Ver qué contestó', conf:'Visita' }[k]; x.pd = 'Mañana'; x.rojo = 0; x.g = 'cart'; x.t = 'comun';
+  pintar(); toast('Se abrió WhatsApp con el mensaje escrito: solo tocás Enviar · registrado');
+}
+pintar();
+</script>
+</body>
+</html>
