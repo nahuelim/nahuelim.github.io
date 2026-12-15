@@ -485,7 +485,7 @@
 
 <script>
 const VERSION = '61';
-const COMPILACION = '61.0';   // cambia con cada ajuste de la app (sin cambiar Code.gs): se ve en Ajustes                               // tiene que coincidir con VERSION en Code.gs
+const COMPILACION = '61.1';   // cambia con cada ajuste de la app (sin cambiar Code.gs): se ve en Ajustes                               // tiene que coincidir con VERSION en Code.gs
 const waUrl = (tel, texto) => 'https://wa.me/' + tel + (texto ? '?text=' + encodeURIComponent(texto) : '');   // abre la app de WhatsApp instalada
 const BLOQUEO_MIN = 60;                            // minutos en segundo plano antes de pedir Face ID de nuevo
 const LS = { url:'crm_url', key:'crm_key', cred:'crm_cred' };
@@ -1373,8 +1373,10 @@ function verBuscar() {
       el('div', { cls:'actual', style:'margin:4px 2px 8px' }, 'Para que vuelva a la Cartera: abrilo y tocá su estado, arriba.'));
     res.replaceChildren(
       ...(xs.length ? (() => {
-        // Segmentos como solapas: se ve uno a la vez (se acuerda cuál elegiste)
         const llenos = grupos.filter(g => g[1].length);
+        // Todos y Sin paso: todo junto, un segmento abajo del otro
+        if (filtro !== 'vend' && filtro !== 'comp') return llenos.flatMap(([t, ys]) => [el('div', { cls:'sep-c' }, t, el('span', {}, ys.length)), esEscritorio() ? cabeceraPC(true) : '', ...ys.map(x => tarjetaCartera(x))]);
+        // Venden / Compran: sus segmentos como solapas, uno a la vez (se acuerda cuál elegiste)
         const sel = llenos.find(g => g[0] === sessionStorage.getItem('crm_seg')) || llenos[0];
         const corto = t => t.split(' · ')[1];
         return [el('div', { cls:'deslizable segs' }, ...llenos.map(([t, ys]) => el('button', { cls:'chip' + (t === sel[0] ? ' on' : ''), type:'button', title:t,
