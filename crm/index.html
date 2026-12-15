@@ -383,8 +383,58 @@
   #cargando::after { content:''; position:absolute; top:0; bottom:0; width:35%; background:var(--dorado); border-radius:2px; animation:cargando 1.1s ease-in-out infinite; }
   @keyframes cargando { from { left:-35%; } to { left:100%; } }
 
+  .solo-pc { display:none !important; }
   @media (min-width: 900px) {
     #ficha { left:auto; width:560px; border-left:1px solid var(--linea); box-shadow:-8px 0 24px rgba(20,35,29,.08); }
+    /* PC: menú fijo a la izquierda (logo, buscador, Cartera/Hoy/Nuevo) y la lista ancha */
+    .solo-pc { display:inline-flex !important; }
+    body { padding-left:232px; }
+    body::before { content:''; position:fixed; left:0; top:0; bottom:0; width:232px; background:var(--tinta); z-index:19; }
+    .top { position:fixed; left:0; top:0; width:232px; padding:14px 12px 10px 18px; z-index:21; }
+    .busca-g { position:fixed; left:0; top:60px; width:232px; padding:0 12px; z-index:21; }
+    .busca-g input { font-size:14px; padding:9px 12px; }
+    #resBusca { position:fixed; left:244px; right:auto; top:12px; width:560px; max-height:85vh; border-radius:14px; }
+    nav.tabs { left:0; right:auto; top:110px; bottom:auto; width:232px; flex-direction:column; padding:8px 12px; background:none; z-index:21; }
+    nav.tabs button { flex:none; flex-direction:row; gap:12px; padding:10px 12px; font-size:15px; border-radius:10px; justify-content:flex-start; cursor:pointer; }
+    nav.tabs button.on { background:rgba(255,255,255,.08); }
+    nav.tabs svg { width:20px; height:20px; }
+    main { max-width:1180px; padding:20px 32px 48px; }
+    /* Hoy: cada tarjeta es una fila. Quién | qué toca | acciones. El botón fuerte solo en la fila del mouse. */
+    #lista .blk .t { display:grid; grid-template-columns:minmax(240px, 1fr) minmax(240px, 1.2fr) auto; grid-auto-flow:dense; column-gap:24px; align-items:start; padding:12px 16px 12px 20px; margin-bottom:6px; }
+    #lista .blk .t > * { grid-column:1; min-width:0; }
+    #lista .blk .t > .porque, #lista .blk .t > .sug, #lista .blk .t > .nota1 { grid-column:2; margin-top:0; }
+    #lista .blk .t > .acc { grid-column:3; grid-row:1 / span 8; margin-top:0; align-self:center; justify-content:flex-end; flex-wrap:nowrap; }
+    #lista .blk .t > .msg, #lista .blk .t > .enfoques, #lista .blk .t > .inline { grid-column:1 / -1; }
+    #lista .blk .t .acc .btn { flex:none; min-height:38px; padding:0 14px; font-size:14px; white-space:nowrap; }
+    #lista .blk .t .acc .btn.ico { flex:0 0 38px; width:38px; padding:0; }
+    .top img { flex:none; } .top .fecha { display:none; }
+    #lista .blk .t:not(:hover):not(.abierta) .acc .btn.pri { background:var(--blanco); border-color:var(--linea); color:var(--tinta); }
+    #lista .blk .t:not(:hover):not(.abierta) .acc .btn.sec { background:none; border-color:transparent; }
+    #lista .blk .t:hover { border-color:#CFC8B4; }
+    /* Cartera: una fila por persona. Quién y qué busca | qué pasó | qué sigue */
+    #lista .t.tc { display:grid; grid-template-columns:minmax(260px, 1.2fr) minmax(220px, 1.3fr) minmax(200px, 1fr); grid-auto-flow:dense; column-gap:24px; align-items:start; padding:12px 16px 12px 20px; margin-bottom:6px; }
+    #lista .t.tc > * { grid-column:1; min-width:0; }
+    #lista .t.tc > .ult { grid-column:2; grid-row:1 / span 2; margin-top:2px; }
+    #lista .t.tc > .px { grid-column:3; grid-row:1 / span 2; margin-top:2px; }
+    #lista .t.tc .f1 .dias { margin-left:12px; }
+    #lista .t.tc .que { margin-top:2px; }
+    /* Mensaje listo: plegado hasta que lo abrís */
+    #lista .blk .t.envio:not(.abierta) > .msg, #lista .blk .t.envio:not(.abierta) > .enfoques, #lista .blk .t.envio:not(.abierta) .acc .copiar { display:none !important; }
+    #lista .blk .t.abierta { cursor:default; border-color:var(--verde-profundo); }
+    #lista .blk .t.abierta .msg { background:var(--blanco); border:1px solid var(--linea); border-radius:10px; padding:12px 14px; outline:none; white-space:pre-wrap; }
+    .inline { background:#FBFAF6; border:1px solid var(--linea); border-radius:12px; padding:14px; margin-top:10px; cursor:default; }
+    .inline h5 { margin:0 0 8px; font-size:12px; letter-spacing:.06em; text-transform:uppercase; color:var(--tinta-suave); }
+    .inline .props { display:grid; grid-template-columns:repeat(auto-fill, minmax(230px, 1fr)); gap:10px; margin-bottom:12px; }
+    .inline .prop { background:var(--blanco); border:1.5px solid var(--linea); border-radius:10px; padding:10px 12px; display:flex; gap:10px; align-items:flex-start; cursor:pointer; font-size:14px; }
+    .inline .prop.on { border-color:var(--verde-profundo); }
+    .inline .prop:not(.on) { opacity:.55; }
+    .inline .prop input { width:auto; margin-top:2px; }
+    .inline .prop .lk { display:flex; gap:12px; margin-top:6px; } .inline .prop .lk a { color:var(--verde-profundo); font-weight:600; font-size:13px; }
+    .inline textarea { width:100%; min-height:150px; font:inherit; font-size:14px; border:1px solid var(--linea); border-radius:10px; padding:12px 14px; }
+    .inline .pie { display:flex; gap:8px; align-items:center; justify-content:flex-end; margin-top:10px; }
+    .inline .pie .izq { margin-right:auto; font-size:13px; color:var(--tinta-suave); }
+    .inline .pie a { color:var(--verde-profundo); font-weight:600; font-size:14px; }
+    .inline .pie .btn { min-height:38px; padding:0 14px; font-size:14px; }
   }
 </style>
 </head>
@@ -411,7 +461,7 @@
 
 <script>
 const VERSION = '58';
-const COMPILACION = '58.0';   // cambia con cada ajuste de la app (sin cambiar Code.gs): se ve en Ajustes                               // tiene que coincidir con VERSION en Code.gs
+const COMPILACION = '58.1';   // cambia con cada ajuste de la app (sin cambiar Code.gs): se ve en Ajustes                               // tiene que coincidir con VERSION en Code.gs
 const waUrl = (tel, texto) => 'https://wa.me/' + tel + (texto ? '?text=' + encodeURIComponent(texto) : '');   // abre la app de WhatsApp instalada
 const BLOQUEO_MIN = 60;                            // minutos en segundo plano antes de pedir Face ID de nuevo
 const LS = { url:'crm_url', key:'crm_key', cred:'crm_cred' };
@@ -572,7 +622,7 @@ function multi(opciones, valorStr, buscador, uno) {
 function aISO(ddmmyyyy) { const m = String(ddmmyyyy || '').match(/^(\d{2})\/(\d{2})\/(\d{4})/); return m ? m[3] + '-' + m[2] + '-' + m[1] : ''; }
 function isoLocal(x) { return [x.getFullYear(), String(x.getMonth() + 1).padStart(2, '0'), String(x.getDate()).padStart(2, '0')].join('-'); }
 function tabs(id) { ['tHoy','tBuscar','tNuevo'].forEach(b => document.getElementById(b).classList.toggle('on', b === id)); }
-function abrirExterno(url) { const a = el('a', { href:url }); document.body.append(a); a.click(); a.remove(); }
+function abrirExterno(url) { if (esEscritorio()) return window.open(url, '_blank', 'noopener'); const a = el('a', { href:url }); document.body.append(a); a.click(); a.remove(); }   // en PC, otra pestaña: el CRM queda abierto
 const esEscritorio = () => matchMedia('(min-width: 900px)').matches;
 
 // Formulario de campos del Sheet con el control adecuado a cada campo; devuelve { nodo, cambios() }
@@ -754,7 +804,8 @@ const bAbrir = (x, t, pri) => el('button', { cls:'btn' + (pri ? ' pri' : ''), on
 // Tarjeta de envío (cumpleaños, fiestas, mensajes, relación, revivir): mismo formato que las demás, con el mensaje listo y Enviar.
 function tarjetaEnvio(x, texto0, enviar, chips) {
   const texto = el('div', { cls:'msg' }, texto0);
-  const t = el('div', { cls:'t ' + (x.etapa ? 'VEND' : ''), onclick: () => abrir(x.id, 'contacto') },
+  // PC: el mensaje queda plegado; "Mensaje listo" lo abre en la fila, editable, y Copiar abre WhatsApp con el texto
+  const t = el('div', { cls:'t envio ' + (x.etapa ? 'VEND' : ''), onclick: () => { if (!t.classList.contains('abierta')) abrir(x.id, 'contacto'); } },
     el('div', { cls:'f1' }, el('span', { cls:'nom' }, String(x.nombre).split(' - ')[0]), x.cuando ? el('span', { cls:'dias' }, x.cuando) : ''),
     x.resumen ? el('div', { cls:'busca' }, x.resumen) : '',
     x.consulto && !x.resumen ? el('div', { cls:'busca' }, 'Consultó por: ' + x.consulto) : '',
@@ -763,15 +814,63 @@ function tarjetaEnvio(x, texto0, enviar, chips) {
     el('div', { cls:'porque' }, x.porque || x.accion || ''),
     x.ultimo ? el('div', { cls:'dato' }, 'Último: ' + x.ultimo) : '',
     chips || '', texto,
-    el('div', { cls:'acc', onclick: e => e.stopPropagation() }, el('button', { cls:'btn pri', onclick: async () => {
+    el('div', { cls:'acc', onclick: e => e.stopPropagation() }, el('button', { cls:'btn pri copiar', onclick: async () => {
       const tx = texto.textContent;
       if (/\{\w+\}/.test(tx)) return toast('Este mensaje tiene datos sin completar: abrí la ficha', true);
       try { await navigator.clipboard.writeText(tx); } catch (e) { return toast('No pude copiar el texto', true); }
+      if (esEscritorio() && x.wa) abrirExterno(waUrl(x.wa, tx));
       sacarDeHoy(t, x.id); guardarPorDetras(enviar(tx), 'Copiado y registrado');
-    }}, 'Copiar y registrar'), bWaChico(x.wa)));
+    }}, esEscritorio() && x.wa ? 'Copiar y abrir WhatsApp' : 'Copiar y registrar'),
+    el('button', { cls:'btn solo-pc' + (texto0 ? ' pri' : ''), onclick: () => {
+      const a = t.classList.toggle('abierta'), b = t.querySelector('.acc .solo-pc');
+      texto.contentEditable = a ? 'true' : 'false'; if (a) texto.focus();
+      b.textContent = a ? 'Cerrar' : 'Mensaje listo'; b.classList.toggle('pri', !a && !!texto0);
+    }}, 'Mensaje listo'), bWaChico(x.wa)));
   t.texto = texto;
   return t;
 }
+// PC: "Ver opciones" abre en la fila las fichas que coinciden y no le mandaste. Marcás cuáles van, el mensaje se arma solo,
+// "Copiar y abrir WhatsApp" copia, abre el chat con el texto y registra las opciones (lo mismo que "Le mandé opciones" en la ficha).
+function opcionesEnFila(x, card) {
+  const vieja = card.querySelector('.inline'); if (vieja) { vieja.remove(); card.classList.remove('abierta'); return; }
+  card.classList.add('abierta');
+  const caja = el('div', { cls:'inline', onclick: e => e.stopPropagation() }, el('div', { cls:'vacio' }, 'Buscando las fichas que coinciden…'));
+  card.append(caja);
+  const nombre1 = String(x.nombre).split(' - ')[0].split(' ')[0];
+  api('api_ficha', x.id).then(r => {
+    const ms = r.matches.filter(m => m.link && !m.enviada && !m.oculta);
+    const elegidas = new Set(ms.slice(0, 3));
+    const texto = el('textarea');
+    const armar = () => {
+      const xs = ms.filter(m => elegidas.has(m));
+      texto.value = 'Hola ' + nombre1 + '! Te paso ' + (xs.length === 1 ? 'una opción que encaja' : xs.length + ' opciones que encajan') + ' con lo que buscás:\n\n'
+        + xs.map(m => '• ' + m.texto + '\n' + m.link).join('\n\n') + '\n\n¿Cuál te gustaría ir a ver?';
+      enviar.textContent = 'Copiar y abrir WhatsApp (' + xs.length + ')'; enviar.disabled = !xs.length;
+    };
+    const tarjeta = m => {
+      const chk = el('input', { type:'checkbox' }); chk.checked = elegidas.has(m);
+      const p = el('label', { cls:'prop' + (chk.checked ? ' on' : '') }, chk, el('div', {}, m.texto,
+        el('div', { cls:'lk' }, el('a', { href:m.link, target:'_blank', rel:'noopener' }, 'Mía ↗'), m.og ? el('a', { href:m.og, target:'_blank', rel:'noopener' }, 'Original ↗') : '')));
+      chk.onchange = () => { chk.checked ? elegidas.add(m) : elegidas.delete(m); p.classList.toggle('on', chk.checked); armar(); };
+      return p;
+    };
+    const enviar = el('button', { cls:'btn pri', onclick: async () => {
+      const xs = ms.filter(m => elegidas.has(m)), tx = texto.value;
+      try { await navigator.clipboard.writeText(tx); } catch (e) { return toast('No pude copiar el texto', true); }
+      if (x.wa) abrirExterno(waUrl(x.wa, tx));
+      sacarDeHoy(card, x.id);
+      guardarPorDetras(api('api_opciones', x.id, xs.map(m => ({ direccion: m.direccion || m.texto, link: m.link }))), 'Registrado: le mandaste ' + xs.length + (xs.length === 1 ? ' opción' : ' opciones'));
+    }});
+    const pie = el('div', { cls:'pie' }, el('span', { cls:'izq' }, 'Chequeá en "Original" que sigan publicadas.'),
+      el('a', { href:'http://127.0.0.1:5050', target:'_blank', rel:'noopener' }, 'Generador ↗'),
+      el('button', { cls:'btn', onclick: () => abrir(x.id, 'contacto') }, 'Abrir ficha'), ms.length ? enviar : '');
+    if (!ms.length) return caja.replaceChildren(el('div', { cls:'vacio' }, 'No hay fichas publicadas que coincidan y no le hayas mandado. Buscá en portales y pasalas por el generador.'), pie);
+    caja.replaceChildren(el('h5', {}, 'Coinciden con su búsqueda (' + ms.length + ') · marcá las que van'), el('div', { cls:'props' }, ...ms.slice(0, 6).map(tarjeta)),
+      el('h5', {}, 'Mensaje · editalo si querés'), texto, pie);
+    armar();
+  }).catch(() => { caja.remove(); card.classList.remove('abierta'); });
+}
+const bOpciones = x => esEscritorio() ? el('button', { cls:'btn pri', onclick: e => opcionesEnFila(x, e.currentTarget.closest('.t')) }, 'Ver opciones') : bAbrir(x, 'Elegir opciones', true);
 function filaEnvio(x) {
   const ops = x.opciones || [];
   let k = 0;
@@ -932,8 +1031,8 @@ function pintarHoy(r, viejo) {
     : x._t === 'paso' ? pintarPaso(x)
     : x._t === 'resp' ? pintarRespuesta(x)
     : x._t === 'visita' ? tarjetaEnvio(x, x.texto, tx => api('api_accion', x.id, 'AVISO', x.clave, tx))
-    : x._t === 'opc' ? (x.feedback ? filaEnvio(x) : item(x, 'Mandar opciones', { botones:[bAbrir(x, 'Elegir opciones', true)] }))
-    : item(x, ETQ_V[x.etapa] || '', { botones: x.deuda ? [bAbrir(x, 'Elegir opciones', true)] : [bLlamar(x), bWhatsApp(x)] }));
+    : x._t === 'opc' ? (x.feedback ? filaEnvio(x) : item(x, 'Mandar opciones', { botones:[bOpciones(x)] }))
+    : item(x, ETQ_V[x.etapa] || '', { botones: x.deuda ? [bOpciones(x)] : [bLlamar(x), bWhatsApp(x)] }));
   // Leads: las 3 llamadas, los mensajes de la cadencia y los que ya contestaron pero falta saber qué buscan
   const yaHoy = x => x.intento > 0 && x.diasSin === 0;
   const leads = [].concat(L('llamar').filter(x => !yaHoy(x)).map(x => Object.assign({ _t:'llamar' }, x)), L('llamar').filter(yaHoy).map(x => Object.assign({ _t:'llamar' }, x)),
