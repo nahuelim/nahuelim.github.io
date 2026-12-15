@@ -414,7 +414,7 @@
     .pl .campana { display:inline-flex; align-items:center; gap:3px; margin-left:6px; color:var(--verde-profundo); font-weight:600; } .pl .campana svg { width:12px; height:12px; }
     #lista .pl.cab { background:none; border:0; box-shadow:none; margin:0; padding:4px 16px 6px 20px; font-size:11px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--tinta-suave); }
     #lista .t.pl { padding:10px 16px 10px 20px; cursor:default; }
-    #lista .t.pl:focus-within { overflow:visible; z-index:5; }   /* el editor de la celda flota afuera de la fila sin cortarse */
+    #lista .t.pl:focus-within, #lista .t.pl:has(.editor) { overflow:visible; z-index:5; }   /* el editor de la celda flota afuera de la fila sin cortarse */
     #lista .t.pl:hover { background:#FDFCF8; }
     #lista .t.pl > * { min-width:0; }
     #lista .t.pl.hecho:not(:focus-within):not(.abierta) { opacity:.5; }
@@ -485,7 +485,7 @@
 
 <script>
 const VERSION = '62';
-const COMPILACION = '62.0';   // cambia con cada ajuste de la app (sin cambiar Code.gs): se ve en Ajustes                               // tiene que coincidir con VERSION en Code.gs
+const COMPILACION = '62.1';   // cambia con cada ajuste de la app (sin cambiar Code.gs): se ve en Ajustes                               // tiene que coincidir con VERSION en Code.gs
 const waUrl = (tel, texto) => 'https://wa.me/' + tel + (texto ? '?text=' + encodeURIComponent(texto) : '');   // abre la app de WhatsApp instalada
 const BLOQUEO_MIN = 60;                            // minutos en segundo plano antes de pedir Face ID de nuevo
 const LS = { url:'crm_url', key:'crm_key', cred:'crm_cred' };
@@ -510,7 +510,7 @@ const ESTADOS_CADENCIA_APP = ['NUEVO','EN CADENCIA'];
 const ETAPA_COMPRA = ['','OPCIONES','VISITAS','RESERVA','CERRADA'];
 const DONDE_BUSCAR = [['Roomix','https://roomix.ai/'],['Zonaprop','https://www.zonaprop.com.ar'],['Argenprop','https://www.argenprop.com'],['Mercado Libre','https://inmuebles.mercadolibre.com.ar'],
   ['RE/MAX','https://www.remax.com.ar'],['Century 21','https://www.century21.com.ar'],['Coldwell Banker','https://www.coldwellbanker.com.ar'],['Redsuma',''],['Pallarols Santander',''],['Roilands','']];
-const ETAPA_COMPRA_TXT = ['Buscando','Opciones enviadas','Visita','Reserva','Cerrada'];
+const ETAPA_COMPRA_TXT = ['Buscando','Opciones enviadas','Visita','Reserva','Compró conmigo'];
 const ETAPA_C_TXT = { OPCIONES:'Opciones enviadas', VISITAS:'Visita', RESERVA:'Reserva' };
 const ETAPA_VENTA = ['','CAPTAR','PRELISTING','ACM','NO CAPTADA','CON OTRA INMO','EN PUBLICACION','EN VENTA','RESERVA','VENDIDA'];
 const ETAPA_VENTA_TXT = ['—','Captar','Prelisting','ACM','No captada','Con otra inmobiliaria','Captada: en proceso de publicación','Captada: en venta','Reserva','Vendida (por mí)'];
@@ -930,7 +930,7 @@ function chipsUno(ops, ini, alElegir) {
     v = t; c.querySelectorAll('.chip').forEach(z => z.classList.toggle('on', z === e.currentTarget)); if (alElegir) alElegir(t); } }, t)));
   c.valor = () => v; return c;
 }
-const ETAPA_VENTA_CORTO = ['—', 'Captar', 'Prelisting', 'ACM', 'No captada', 'Con otra inmo', 'Publicando', 'En venta', 'Reserva', 'Vendida'];
+const ETAPA_VENTA_CORTO = ['—', 'Captar', 'Prelisting', 'ACM', 'No captada', 'Con otra inmo', 'Publicando', 'En venta', 'Reserva', 'Vendida conmigo'];
 const CIERRE_NC = n => [{ texto: n + ', una lástima no haber podido ayudarte esta vez. Cierro tu búsqueda por ahora; cuando quieras retomarla, escribime y arrancamos.' },
   { texto: 'Hola ' + n + ', qué lástima no haber tenido la oportunidad de ayudarte. Cierro tu búsqueda por ahora; si cambia algo, avisame.', enfoque: 'Otro enfoque: Más corto' }];
 // o: { botones, lead, enHoy, waTexto, paso: x => ({ txt, sub, rojo }), mensaje: { ops, enviar(tx, k), despues, label, cls } }
@@ -952,14 +952,30 @@ function filaPC(x, o) {
     x.requisitos ? el('small', {}, 'Requisitos: ' + x.requisitos) : '', marcas.length ? el('small', {}, ...marcas.flatMap((m, i) => i ? [' · ', m] : [m])) : '');
 
   // Etapa y Pago: se guardan al elegir
-  const elegir = (s, campo, alCambiar) => { let antes = s.value; s.onchange = () => { const v = s.value, a = antes; antes = v; alCambiar(v);
+  // "Descartar…" al final de la etapa: no es una etapa, abre los motivos (descartar ≠ cerrar: cerrada es que compró o vendió con vos)
+  const descartar = cel => {
+    const mot = m => m.charAt(0) + m.slice(1).toLowerCase().replace('c21', 'C21');
+    const ed = el('div', { cls:'editor' }, el('div', { cls:'pista', style:'margin:0 0 4px' }, '¿Por qué lo descartás?'),
+      chipsUno(MOTIVOS.map(mot), '', t => {
+        const m = MOTIVOS.find(z => mot(z) === t), antes = [...cel.childNodes];
+        ed.remove(); cel.replaceChildren(el('span', { cls:'tenue', style:'color:var(--alerta)' }, 'Descartado · ' + t)); row.classList.add('hecho'); if (o.enHoy) tocado(x.id);
+        guardar(() => api('api_accion', x.id, 'DESCARTAR', m, ''), () => cel.replaceChildren(...antes));
+      }));
+    cel.append(ed);
+  };
+  const elegir = (s, campo, alCambiar) => { let antes = s.value; s.onchange = () => { if (s.value === 'DESCARTAR') { s.value = antes; return descartar(s.parentNode); }
+    if (['CERRADA', 'VENDIDA'].includes(s.value) && !confirm('¿' + (s.value === 'CERRADA' ? 'Compró' : 'Vendió') + ' con vos? Pasa a Cliente y cuenta como operación cerrada.\nSi compró con otro o dejó de buscar, elegí "Descartar…".')) { s.value = antes; return; }
+    const v = s.value, a = antes; antes = v; alCambiar(v);
     guardar(() => api('api_guardar', x.id, { [campo]: v }), () => { s.value = a; antes = a; alCambiar(a); }); }; return s; };
   let etapa;
   if (o.lead) {
     const max = x.maxIntentos || 10, n = Math.min(x.intento || 0, max);
     etapa = el('div', { cls:'c-etapa' }, el('span', { cls:'pill oro' }, 'Intentos ' + n + '/' + max), el('div', { cls:'dots' }, ...Array.from({ length:max }, (_, k) => el('i', { cls: k < n ? 'on' : '' }))));
-  } else if (soloVende) etapa = el('div', { cls:'c-etapa' }, elegir(select(ETAPA_VENTA, x.eV ?? x.etapa ?? '', ETAPA_VENTA_CORTO), 'ETAPA VENTA', v => { x.eV = x.etapa = v; }));
-  else etapa = el('div', { cls:'c-etapa' }, elegir(select(ETAPA_COMPRA, x.eC ?? x.etapaC ?? '', ETAPA_COMPRA_TXT), 'ETAPA COMPRA', v => { x.eC = x.etapaC = v; }));
+  } else {
+    const s = soloVende ? select(ETAPA_VENTA, x.eV ?? x.etapa ?? '', ETAPA_VENTA_CORTO) : select(ETAPA_COMPRA, x.eC ?? x.etapaC ?? '', ETAPA_COMPRA_TXT);
+    s.append(el('option', { value:'DESCARTAR' }, 'Descartar…'));
+    etapa = el('div', { cls:'c-etapa', style:'position:relative' }, soloVende ? elegir(s, 'ETAPA VENTA', v => { x.eV = x.etapa = v; }) : elegir(s, 'ETAPA COMPRA', v => { x.eC = x.etapaC = v; }));
+  }
   const pago = el('div', { cls:'c-pago' }, o.lead ? '' : soloVende ? el('span', { cls:'tenue' }, 'Vende')
     : elegir(select(PAGOS, x.pago || '', PAGOS_TXT), 'BUSCA FORMA DE PAGO', v => { x.pago = v; }));
 
