@@ -486,7 +486,7 @@
 
 <script>
 const VERSION = '63';
-const COMPILACION = '63.0';   // cambia con cada ajuste de la app (sin cambiar Code.gs): se ve en Ajustes                               // tiene que coincidir con VERSION en Code.gs
+const COMPILACION = '63.1';   // cambia con cada ajuste de la app (sin cambiar Code.gs): se ve en Ajustes                               // tiene que coincidir con VERSION en Code.gs
 const waUrl = (tel, texto) => 'https://wa.me/' + tel + (texto ? '?text=' + encodeURIComponent(texto) : '');   // abre la app de WhatsApp instalada
 const BLOQUEO_MIN = 60;                            // minutos en segundo plano antes de pedir Face ID de nuevo
 const LS = { url:'crm_url', key:'crm_key', cred:'crm_cred' };
@@ -945,8 +945,10 @@ function filaPC(x, o) {
   const vende = x.vende ?? (!!x.vendedor || !!x.etapa), compraX = x.compra ?? compra(x), soloVende = vende && !compraX;
   const row = el('div', { cls:'t pl' + (o.cart ? ' cart' : '') + (urgente(x) ? ' urge' : '') + (soloVende ? ' VEND' : '') });
   // Guarda por detrás; si falla, deshace lo que cambió en pantalla
-  const guardar = (fn, deshacer) => enCola(x.id, fn).catch(() => { deshacer(); row.classList.remove('hecho'); });
-  const hecho = () => { if (o.enHoy) { row.classList.add('hecho'); tocado(x.id); } };
+  const guardar = (fn, deshacer) => enCola(x.id, fn).catch(() => { deshacer(); row.classList.remove('hecho'); if (o.enHoy && !row.isConnected) recargarHoy(); });
+  // Hoy: lo que resolviste se va de la lista (si falla el guardado, Hoy lo vuelve a traer). Con Próximo paso abierto, espera a que lo cierres.
+  let falta = false;
+  const hecho = espera => { if (!o.enHoy) return; tocado(x.id); if (espera) { falta = true; return row.classList.add('hecho'); } falta = false; row.remove(); };
 
   // Quién
   const sub = x.resumen || [x.fuente ? 'Lead de ' + x.fuente : '', x.alta ? 'entró el ' + x.alta.slice(0, 5) : ''].filter(Boolean).join(' · ');
@@ -1025,7 +1027,7 @@ function filaPC(x, o) {
         x.nota = ''; x.ultimo = ddmm(new Date()) + ' · llamada, no atendió'; pintarQP(); hecho();
         return guardar(() => api('api_accion', x.id, 'LLAMADA_NO'), volver);
       }
-      x.nota = txt; x.notaDe = canal; x.ultimo = ddmm(new Date()) + ' · ' + canal.toLowerCase(); pintarQP(); hecho();
+      x.nota = txt; x.notaDe = canal; x.ultimo = ddmm(new Date()) + ' · ' + canal.toLowerCase(); pintarQP(); hecho(true);
       guardar(() => api('api_accion', x.id, 'CONTACTO', canal, txt), volver);
       editarPX();
     };
@@ -1051,10 +1053,10 @@ function filaPC(x, o) {
       ed.remove();
       const antes = x._px;
       x._px = { que: crm ? '' : que, f }; pintarPX();
-      if (crm || f > isoLocal(new Date())) hecho();
+      if (crm || f > isoLocal(new Date())) hecho(); else if (falta) { falta = false; row.classList.remove('hecho'); }   // paso para hoy: sigue en la lista
       guardar(() => api('api_accion', x.id, 'PROXIMO', f + '||', crm ? '' : que), () => { x._px = antes; pintarPX(); });
     };
-    ed.onkeydown = e => { if (e.key === 'Escape') return ed.remove(); if (e.key === 'Enter') { e.preventDefault(); listo(false); } };
+    ed.onkeydown = e => { if (e.key === 'Escape') { ed.remove(); if (falta) hecho(); return; } if (e.key === 'Enter') { e.preventDefault(); listo(false); } };
   };
   row.editarQP = editarQP;
 
