@@ -418,6 +418,11 @@
     #lista .t.pl:hover { background:#FDFCF8; }
     #lista .t.pl > * { min-width:0; }
     #lista .t.pl.hecho:not(:focus-within):not(.abierta) { opacity:.5; }
+    .pl .sel, .pl .todos { width:15px; height:15px; margin:0 8px 0 0; vertical-align:-2px; accent-color:var(--verde-profundo); cursor:pointer; }
+    .pl .c-quien { display:block; } .pl .c-quien > small { margin-left:23px; }
+    #masiva { display:none; position:fixed; left:50%; bottom:22px; transform:translateX(-50%); z-index:60; align-items:center; flex-wrap:wrap; gap:10px; max-width:min(900px, 92vw);
+      background:var(--blanco); border:1.5px solid var(--verde-profundo); border-radius:14px; padding:10px 14px; box-shadow:0 10px 30px rgba(20,35,29,.18); font-size:14px; }
+    #masiva.on { display:flex; } #masiva .btn { width:auto; min-height:34px; padding:0 12px; } #masiva .btn.cerrar { color:var(--alerta); } #masiva .chips { display:flex; flex-wrap:wrap; gap:5px; }
     .pl .c-quien .nom { cursor:pointer; font-weight:700; } .pl .c-quien .nom:hover { text-decoration:underline; }
     .pl small { display:block; font-size:12.5px; color:var(--tinta-suave); margin-top:1px; line-height:1.35; }
     .pl small.sug { color:var(--dorado-oscuro); }
@@ -486,7 +491,7 @@
 
 <script>
 const VERSION = '63';
-const COMPILACION = '63.1';   // cambia con cada ajuste de la app (sin cambiar Code.gs): se ve en Ajustes                               // tiene que coincidir con VERSION en Code.gs
+const COMPILACION = '63.2';   // cambia con cada ajuste de la app (sin cambiar Code.gs): se ve en Ajustes                               // tiene que coincidir con VERSION en Code.gs
 const waUrl = (tel, texto) => 'https://wa.me/' + tel + (texto ? '?text=' + encodeURIComponent(texto) : '');   // abre la app de WhatsApp instalada
 const BLOQUEO_MIN = 60;                            // minutos en segundo plano antes de pedir Face ID de nuevo
 const LS = { url:'crm_url', key:'crm_key', cred:'crm_cred' };
@@ -922,7 +927,7 @@ function opcionesEnFila(x, card) {
 const colas = {};
 const enCola = (id, fn) => { ultimaEdicion = Date.now(); return (colas[id] = (colas[id] || Promise.resolve()).catch(() => {}).then(fn)); };
 let ultimaEdicion = 0;
-const abiertoEnLista = () => !!document.querySelector('#lista .editor, #lista .inline');   // no redibujar con algo a medio escribir
+const abiertoEnLista = () => !!document.querySelector('#lista .editor, #lista .inline, #lista .sel:checked');   // tampoco con gente seleccionada   // no redibujar con algo a medio escribir
 document.addEventListener('mousedown', e => document.querySelectorAll('#lista .editor').forEach(ed => { if (!ed.contains(e.target)) ed.remove(); }));
 const ddmm = d => String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0');
 function cuandoTxt(iso) {
@@ -954,7 +959,8 @@ function filaPC(x, o) {
   const sub = x.resumen || [x.fuente ? 'Lead de ' + x.fuente : '', x.alta ? 'entró el ' + x.alta.slice(0, 5) : ''].filter(Boolean).join(' · ');
   const marcas = [x.prio ? 'P' + x.prio : '', x.deuda ? el('span', { cls:'rojo' }, 'Debe opciones') : '', x.urgente ? el('span', { cls:'rojo' }, 'Fecha límite') : '',
     !x.wa && x.tel === false ? el('span', { cls:'rojo' }, 'Sin teléfono') : ''].filter(Boolean);
-  const quien = el('div', { cls:'c-quien' }, el('span', { cls:'nom', onclick: () => abrir(x.id, 'contacto') }, nombre),
+  row.x = x; row.enHoy = !!o.enHoy;
+  const quien = el('div', { cls:'c-quien' }, el('input', { type:'checkbox', cls:'sel', 'aria-label':'Seleccionar a ' + nombre }), el('span', { cls:'nom', onclick: () => abrir(x.id, 'contacto') }, nombre),
     sub ? el('small', {}, sub) : '', x.consulto && !x.resumen ? el('small', {}, 'Consultó por: ' + x.consulto) : '',
     x.requisitos ? el('small', {}, 'Requisitos: ' + x.requisitos) : '', marcas.length ? el('small', {}, ...marcas.flatMap((m, i) => i ? [' · ', m] : [m])) : '');
 
@@ -1090,7 +1096,47 @@ function filaPC(x, o) {
   row.append(quien, etapa, pago, qp, px, acc);
   return row;
 }
-const cabeceraPC = cart => el('div', { cls:'pl cab' + (cart ? ' cart' : '') }, ...['Quién', 'Etapa', 'Pago', 'Qué pasó', 'Próximo paso', ''].map(t => el('div', {}, t)));
+const cabeceraPC = cart => el('div', { cls:'pl cab' + (cart ? ' cart' : '') },
+  el('div', {}, el('input', { type:'checkbox', cls:'todos', title:'Seleccionar todos los de este bloque', onchange: e => {
+    for (let f = e.target.closest('.cab').nextElementSibling; f && f.classList.contains('pl') && !f.classList.contains('cab'); f = f.nextElementSibling) { const c = f.querySelector('.sel'); if (c) c.checked = e.target.checked; }
+    barraMasiva(); } }), 'Quién'),
+  ...['Etapa', 'Pago', 'Qué pasó', 'Próximo paso', ''].map(t => el('div', {}, t)));
+// Acciones masivas (PC): tildás filas (o todo el bloque desde el encabezado) y aparece la barra abajo. Por ahora: descartar con motivo
+// ("No contesta" = vuelve en 45 días). Se manda de a uno, en orden: el servidor procesa uno por vez igual.
+// ponytail: un pedido por persona (~3 s c/u); un api_masivo en Code.gs si se usa con cientos
+const barra = el('div', { id:'masiva' });
+document.body.append(barra);
+const marcados = () => [...document.querySelectorAll('#lista .sel:checked')].map(c => c.closest('.t.pl')).filter(f => f && f.x);
+let masivaCorriendo = false;
+function barraMasiva() {
+  if (masivaCorriendo) return;
+  const fs = marcados();
+  barra.classList.toggle('on', fs.length > 0);
+  if (!fs.length) return barra.replaceChildren();
+  const limpiar = () => { document.querySelectorAll('#lista .sel:checked, #lista .todos:checked').forEach(c => c.checked = false); barraMasiva(); };
+  const mot = m => m === 'NO CONTESTA' ? 'No contesta (vuelve en 45 días)' : m.charAt(0) + m.slice(1).toLowerCase().replace('c21', 'C21');
+  const elegir = () => barra.replaceChildren(el('b', {}, '¿Por qué descartás a ' + fs.length + '?'),
+    chipsUno(['NO CONTESTA', ...MOTIVOS.filter(m => m !== 'NO CONTESTA')].map(mot), '', t => correr(fs, MOTIVOS.find(m => mot(m) === t))),
+    el('button', { cls:'btn', onclick: barraMasiva }, 'Volver'));
+  barra.replaceChildren(el('b', {}, fs.length + (fs.length === 1 ? ' seleccionado' : ' seleccionados')),
+    el('button', { cls:'btn cerrar', onclick: elegir }, 'Descartar…'), el('button', { cls:'btn', onclick: limpiar }, 'Deseleccionar'));
+}
+async function correr(fs, motivo) {
+  masivaCorriendo = true; const enHoy = fs.some(f => f.enHoy), fallaron = [];
+  const aviso = e => { e.preventDefault(); e.returnValue = ''; };
+  window.addEventListener('beforeunload', aviso);   // si cerrás la pestaña a mitad, los que faltan no se guardan
+  fs.forEach(f => { f.remove(); if (f.enHoy) tocado(f.x.id); });
+  for (let i = 0; i < fs.length; i++) {
+    barra.replaceChildren(el('b', {}, 'Descartando ' + (i + 1) + ' de ' + fs.length + '…'), el('span', { cls:'pista' }, 'No cierres la pestaña'));
+    try { await enCola(fs[i].x.id, () => api('api_accion', fs[i].x.id, 'DESCARTAR', motivo, '')); } catch (e) { fallaron.push(String(fs[i].x.nombre).split(' - ')[0]); }
+  }
+  window.removeEventListener('beforeunload', aviso);
+  masivaCorriendo = false; barraMasiva();
+  if (fallaron.length) toast('No se pudieron descartar ' + fallaron.length + ': ' + fallaron.join(', ') + '. Volvé a intentarlo.', true);
+  if (enHoy) recargarHoy(); else if (fallaron.length) verBuscar();
+}
+document.addEventListener('change', e => { if (e.target.matches('#lista .sel')) barraMasiva(); });
+new MutationObserver(() => barraMasiva()).observe(document.getElementById('lista'), { childList:true });
 // Respondió (en PC abre Qué pasó en la misma fila). Lo hice / Hablamos sobran en PC: lo hace la celda.
 const bRegistrar = (x, t, pri) => !esEscritorio() ? bAbrir(x, t, pri) : t === 'Respondió' ? el('button', { cls:'btn pri', onclick: e => e.currentTarget.closest('.t').editarQP() }, t) : '';
 const bOpciones = x => esEscritorio() ? el('button', { cls:'btn pri', onclick: e => opcionesEnFila(x, e.currentTarget.closest('.t')) }, 'Ver opciones') : bAbrir(x, 'Elegir opciones', true);
