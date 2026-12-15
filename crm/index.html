@@ -412,10 +412,20 @@
     #lista .blk .t:not(:hover):not(.abierta) .acc .btn.sec { background:none; border-color:transparent; }
     #lista .blk .t:hover { border-color:#CFC8B4; }
     /* Cartera: una fila por persona. Quién y qué busca | qué pasó | qué sigue */
-    #lista .t.tc { display:grid; grid-template-columns:minmax(260px, 1.2fr) minmax(220px, 1.3fr) minmax(200px, 1fr); grid-auto-flow:dense; column-gap:24px; align-items:start; padding:12px 16px 12px 20px; margin-bottom:6px; }
+    #lista .t.tc { display:grid; grid-template-columns:minmax(220px, 1.2fr) minmax(170px, 1.1fr) 168px minmax(170px, 1fr) auto; grid-auto-flow:dense; column-gap:20px; align-items:start; padding:10px 16px 10px 20px; margin-bottom:5px; cursor:default; }
     #lista .t.tc > * { grid-column:1; min-width:0; }
     #lista .t.tc > .ult { grid-column:2; grid-row:1 / span 2; margin-top:2px; }
-    #lista .t.tc > .px { grid-column:3; grid-row:1 / span 2; margin-top:2px; }
+    #lista .t.tc > .ed { grid-column:3; grid-row:1 / span 2; display:flex; flex-direction:column; gap:4px; }
+    #lista .t.tc > .ed select { font-size:13px; padding:4px 6px; min-height:0; border-radius:8px; border:1px solid var(--linea); background:var(--blanco); width:100%; }
+    #lista .t.tc > .px { grid-column:4; grid-row:1 / span 2; margin-top:2px; }
+    #lista .t.tc > .acc { grid-column:5; grid-row:1 / span 2; margin-top:0; align-self:center; }
+    #lista .t.tc > .acc .btn { min-height:36px; padding:0 14px; font-size:14px; }
+    #lista .t.tc:not(:hover):not(.abierta) .acc .btn.pri { background:var(--blanco); border-color:var(--linea); color:var(--tinta); }
+    #lista .t.tc > .inline { grid-column:1 / -1; }
+    #lista .t.tc .nom { cursor:pointer; } #lista .t.tc .nom:hover { text-decoration:underline; }
+    .inline.reg .chips { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px; }
+    .inline.reg .prox { display:grid; grid-template-columns:160px 1fr 110px; gap:8px; margin-top:4px; }
+    .inline.reg input, .inline.reg textarea { font-size:14px; }
     #lista .t.tc .f1 .dias { margin-left:12px; }
     #lista .t.tc .que { margin-top:2px; }
     /* Mensaje listo: plegado hasta que lo abrís */
@@ -461,7 +471,7 @@
 
 <script>
 const VERSION = '58';
-const COMPILACION = '58.1';   // cambia con cada ajuste de la app (sin cambiar Code.gs): se ve en Ajustes                               // tiene que coincidir con VERSION en Code.gs
+const COMPILACION = '58.2';   // cambia con cada ajuste de la app (sin cambiar Code.gs): se ve en Ajustes                               // tiene que coincidir con VERSION en Code.gs
 const waUrl = (tel, texto) => 'https://wa.me/' + tel + (texto ? '?text=' + encodeURIComponent(texto) : '');   // abre la app de WhatsApp instalada
 const BLOQUEO_MIN = 60;                            // minutos en segundo plano antes de pedir Face ID de nuevo
 const LS = { url:'crm_url', key:'crm_key', cred:'crm_cred' };
@@ -870,6 +880,40 @@ function opcionesEnFila(x, card) {
     armar();
   }).catch(() => { caja.remove(); card.classList.remove('abierta'); });
 }
+// PC: "Registrar" en la fila, sin abrir la ficha. Cómo fue · qué se habló · próximo paso (o lo decide el CRM) · Guardar.
+// Guarda por detrás (no esperás a Apps Script). alGuardar(pedido, resumen) decide qué hacer con la fila; por defecto sale de Hoy.
+function registrarEnFila(x, card, alGuardar) {
+  const vieja = card.querySelector('.inline'); if (vieja) { vieja.remove(); card.classList.remove('abierta'); return; }
+  card.classList.add('abierta');
+  const uno = (ops, cls) => { let v = ''; const c = el('div', { cls:'chips' + (cls ? ' ' + cls : '') }, ...ops.map(([k, t]) => { const b = el('button', { cls:'chip seg', type:'button', onclick: () => {
+    v = v === k ? '' : k; c.querySelectorAll('.chip').forEach(z => z.classList.toggle('on', z === b && v === k)); c.onelegir && c.onelegir(v); } }, t); return b; })); c.valor = () => v; return c; };
+  const como = uno([['Llamada','Llamada'],['WhatsApp','WhatsApp'],['Reunión','Reunión'],['Visita','Visita']]);
+  const habla = el('textarea', { placeholder:'¿Qué se habló? (opcional)', style:'min-height:64px' });
+  const fecha = el('input', { type:'date' }), que = el('input', { placeholder:'Qué hacés (ej. mandarle opciones)' }), hora = el('input', { type:'time', step:'300' });
+  const cuando = uno([['1','Mañana'],['2','+2'],['3','+3'],['7','+7'],['15','+15'],['CRM','Lo decide el CRM']]);
+  cuando.onelegir = v => { const crm = v === 'CRM'; [fecha, que, hora].forEach(i => i.disabled = crm);
+    if (v && !crm) { const d = new Date(); if (d.getHours() < 4) d.setDate(d.getDate() - 1); d.setDate(d.getDate() + parseInt(v)); fecha.value = isoLocal(d); que.focus(); } };
+  fecha.onchange = () => cuando.querySelectorAll('.chip').forEach(z => z.classList.remove('on'));
+  const guardar = el('button', { cls:'btn pri', onclick: () => {
+    const t = como.valor(), crm = cuando.valor() === 'CRM';
+    if (!t) return toast('Elegí cómo fue: Llamada, WhatsApp...', true);
+    if (!crm && !fecha.value) return toast('Elegí cuándo es el próximo paso, o "Lo decide el CRM"', true);
+    if (!crm && !que.value.trim()) return toast('Escribí cuál es el próximo paso', true);
+    const prox = crm ? { fecha:'', canal:'', accion:'', hora:'' } : { fecha: fecha.value, canal:'', accion: que.value.trim(), hora: hora.value };
+    const pedido = api('api_lote', x.id, {}, '', prox, ['CONTACTO', t, habla.value.trim()]);
+    const resumen = crm ? 'lo decide el CRM' : fecha.value.slice(8) + '/' + fecha.value.slice(5, 7) + ' → ' + prox.accion;
+    caja.remove(); card.classList.remove('abierta'); tocado(x.id);
+    if (alGuardar) return alGuardar(pedido, resumen);
+    sacarDeHoy(card, x.id); guardarPorDetras(pedido, 'Guardado · próximo: ' + resumen);
+  }}, 'Guardar');
+  const caja = el('div', { cls:'inline reg', onclick: e => e.stopPropagation() },
+    el('h5', {}, '¿Cómo fue?'), como, habla,
+    el('h5', { style:'margin-top:12px' }, 'Próximo paso'), cuando, el('div', { cls:'prox' }, fecha, que, hora),
+    el('div', { cls:'pie' }, el('span', { cls:'izq' }, x.ultimo ? 'Último: ' + x.ultimo : ''),
+      el('button', { cls:'btn', onclick: () => abrir(x.id, 'contacto') }, 'Abrir ficha'), el('button', { cls:'btn', onclick: () => { caja.remove(); card.classList.remove('abierta'); } }, 'Cancelar'), guardar));
+  card.append(caja);
+}
+const bRegistrar = (x, t, pri) => esEscritorio() ? el('button', { cls:'btn' + (pri ? ' pri' : ''), onclick: e => registrarEnFila(x, e.currentTarget.closest('.t')) }, t) : bAbrir(x, t, pri);
 const bOpciones = x => esEscritorio() ? el('button', { cls:'btn pri', onclick: e => opcionesEnFila(x, e.currentTarget.closest('.t')) }, 'Ver opciones') : bAbrir(x, 'Elegir opciones', true);
 function filaEnvio(x) {
   const ops = x.opciones || [];
@@ -999,7 +1043,7 @@ function pintarHoy(r, viejo) {
     ? [el('button', { cls:'btn pri', onclick: marcar(x, 'QUIERE_VISITAR', 'Pasó a Visita: agendá la visita', () => { sessionStorage.setItem('crm_visita', x.id); abrir(x.id, 'agenda'); }) }, 'Quiere visitar'),
        el('button', { cls:'btn', onclick: marcar(x, 'MAS_OPCIONES', 'Quedó para mandarle más opciones') }, 'Mandar más'),
        el('button', { cls:'btn', onclick: marcar(x, 'SIN_RESPUESTA', 'Te lo vuelvo a mostrar') }, 'Todavía no')]
-    : [el('button', { cls:'btn pri', onclick: () => { sessionStorage.setItem('crm_respondio', x.id); abrir(x.id, 'contacto'); } }, 'Respondió'),
+    : [esEscritorio() ? bRegistrar(x, 'Respondió', true) : el('button', { cls:'btn pri', onclick: () => { sessionStorage.setItem('crm_respondio', x.id); abrir(x.id, 'contacto'); } }, 'Respondió'),
        el('button', { cls:'btn', onclick: marcar(x, 'SIN_RESPUESTA', x.cadencia ? 'Sigue su cadencia' : 'Vuelve mañana para el seguimiento') }, 'Todavía no')] });
   const pintarPaso = x => {
     const canal = String(x.canal || '');
@@ -1007,7 +1051,7 @@ function pintarHoy(r, viejo) {
     const cuando = [x.hora ? 'a las ' + x.hora : '', canal ? 'por ' + canal : ''].filter(Boolean).join(' · ');
     return item(Object.assign({}, x, { jugada: '' }), '', {
       extra: cuando || x.atrasado > 0 ? el('div', { cls:'dato' }, cuando, x.atrasado > 0 ? el('span', { cls:'rojo' }, (cuando ? ' · ' : '') + 'atrasado ' + x.atrasado + (x.atrasado === 1 ? ' día' : ' días')) : '') : '',
-      botones: [boton, bAbrir(x, 'Lo hice')] });
+      botones: [boton, bRegistrar(x, 'Lo hice')] });
   };
   // Tarea sin persona (anotada con el atajo): "Hecho" la saca
   const pintarTarea = x => el('div', { cls:'t' + (x.atrasado > 0 ? ' urge' : '') },
@@ -1042,7 +1086,7 @@ function pintarHoy(r, viejo) {
         yaHoy(x) ? el('div', { cls:'dato', style:'color:var(--dorado-oscuro);font-weight:600' }, 'Ya lo intentaste hoy: probá en otro horario o por otro canal') : ''].filter(Boolean),
       botones:[x.wa ? el('button', { cls:'btn pri ico', icon:'tel', 'aria-label':'Llamar', onclick: () => abrirExterno(waUrl(x.wa)) }) : '',
         x.wa ? el('button', { cls:'btn sec ico', icon:'wa', 'aria-label':'WhatsApp', onclick: () => abrirExterno(waUrl(x.wa, ((x.opciones || [])[0] || {}).texto)) }) : '',
-        bAbrir(x, 'Hablamos', true), bNoContestoLead(x)], acc:'lead' })
+        bRegistrar(x, 'Hablamos', true), bNoContestoLead(x)], acc:'lead' })
     : x._t === 'msj' ? filaEnvio(x)
     : item(x, 'Calificar', { botones:[bLlamar(x), bAbrir(x, 'Cargar búsqueda')] }));
   // Notas sueltas: lo que anotaste con el atajo y todavía no asignaste a nadie (se ordena acá; + para anotar)
@@ -1118,7 +1162,28 @@ function enfriado(x, parte, hoyISO) {
 }
 // Tarjeta de Cartera: nombre y cuándo hablaron (arriba a la derecha) · qué busca o vende · qué pasó la última vez · qué sigue
 const DIAS_SEM = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
-function tarjetaCartera(x) {
+const PAGOS = ['', 'PARTE DE PAGO', 'VENTA', 'CASH', 'CREDITO APROBADO', 'CREDITO EN TRAMITE', 'CREDITO SIN CONFIRMAR'];
+const PAGOS_TXT = ['—', 'Parte de pago', 'Vende', 'Cash', 'Créd. aprobado', 'Créd. en trámite', 'Créd. sin confirmar'];
+// PC: Cartera como tabla. Quién y qué busca | qué pasó | etapa y pago (se cambian ahí) | próximo paso | Registrar. El nombre abre la ficha.
+function filaCarteraPC(x) {
+  const t = tarjetaCartera(x, true);
+  const soloVende = x.vendedor && !compra(x);
+  const campoE = soloVende ? 'ETAPA VENTA' : 'ETAPA COMPRA';
+  const etapa = soloVende ? select(ETAPA_VENTA, x.etapa || '', ETAPA_VENTA_TXT) : select(ETAPA_COMPRA, x.etapaC || '', ETAPA_COMPRA_TXT);
+  const pago = select(PAGOS, x.pago || '', PAGOS_TXT);
+  const cambiar = (campo, s, txt) => s.onchange = () => api('api_lote', x.id, { [campo]: s.value }, '', null, null)
+    .then(() => toast('Guardado: ' + txt + ' → ' + s.options[s.selectedIndex].text)).catch(() => {});
+  cambiar(campoE, etapa, 'etapa'); cambiar('BUSCA FORMA DE PAGO', pago, 'forma de pago');
+  if (soloVende) pago.disabled = true;
+  t.append(el('div', { cls:'ed', onclick: e => e.stopPropagation() }, etapa, pago),
+    el('div', { cls:'acc', onclick: e => e.stopPropagation() }, el('button', { cls:'btn pri', onclick: () => registrarEnFila(x, t, (pedido, resumen) => {
+      const px = t.querySelector('.px'); px.textContent = 'Próximo: ' + resumen; px.classList.remove('rojo');
+      pedido.then(() => toast('Guardado · próximo: ' + resumen)).catch(() => { px.textContent = 'No se guardó: probá de nuevo'; px.classList.add('rojo'); });
+    }) }, 'Registrar')));
+  return t;
+}
+function tarjetaCartera(x, pc) {
+  if (esEscritorio() && !pc) return filaCarteraPC(x);
   const hoyISO = isoLocal(new Date()), vf = aISO(x.vuelveFecha || '');
   const frio = enfriado(x, x.vendedor && !x.comprador ? 'vende' : 'compra', hoyISO);
   const cuando = x.diasSin === null || x.diasSin === undefined ? 'sin contactos' : x.diasSin === 0 ? 'hoy' : x.diasSin === 1 ? 'ayer' : 'hace ' + x.diasSin + ' días';
@@ -1137,8 +1202,8 @@ function tarjetaCartera(x) {
     : dias < 0 && !crm ? 'Atrasado ' + (-dias) + (dias === -1 ? ' día' : ' días') + ' → ' + accion
     : dias <= 0 ? 'Hoy' + (x.hora ? ' · ' + x.hora : '') + ' → ' + accion
     : (dias === 1 ? 'Mañana' : dia) + (x.hora ? ' · ' + x.hora : '') + ' → ' + accion;
-  return el('div', { cls:'t tc', onclick: () => abrir(x.id, 'contacto') },
-    el('div', { cls:'f1' }, el('span', { cls:'nom' }, String(x.nombre).split(' - ')[0]), el('span', { cls:'dias' + (frio ? ' rojo' : '') }, cuando)),
+  return el('div', { cls:'t tc', onclick: () => { if (!pc) abrir(x.id, 'contacto'); } },
+    el('div', { cls:'f1' }, el('span', { cls:'nom', onclick: () => pc && abrir(x.id, 'contacto') }, String(x.nombre).split(' - ')[0]), el('span', { cls:'dias' + (frio ? ' rojo' : '') }, cuando)),
     que ? el('div', { cls:'que' }, que) : '',
     pasoTxt ? el('div', { cls:'ult' }, pasoTxt) : '',
     el('div', { cls:'px' + (!vf ? ' rojo' : '') }, sigue));
