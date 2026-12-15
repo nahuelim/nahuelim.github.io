@@ -76,6 +76,7 @@
 
   main { padding:12px 16px calc(84px + var(--bottom)); max-width:720px; margin:0 auto; }
   .aviso { background:var(--alerta-fondo); color:var(--alerta); border-radius:12px; padding:12px 14px; margin:8px 0; font-size:14px; }
+  .t .btn.cerrar:not(.pri) { color:var(--alerta); }
 
   .resumen { display:grid; grid-template-columns:repeat(5,1fr); gap:6px; margin:4px 0 8px; }
   .resumen div { background:var(--blanco); border:1px solid var(--linea); border-radius:12px; padding:10px 2px; text-align:center; min-width:0; }
@@ -482,7 +483,7 @@
 
 <script>
 const VERSION = '60';
-const COMPILACION = '60.0';   // cambia con cada ajuste de la app (sin cambiar Code.gs): se ve en Ajustes                               // tiene que coincidir con VERSION en Code.gs
+const COMPILACION = '60.1';   // cambia con cada ajuste de la app (sin cambiar Code.gs): se ve en Ajustes                               // tiene que coincidir con VERSION en Code.gs
 const waUrl = (tel, texto) => 'https://wa.me/' + tel + (texto ? '?text=' + encodeURIComponent(texto) : '');   // abre la app de WhatsApp instalada
 const BLOQUEO_MIN = 60;                            // minutos en segundo plano antes de pedir Face ID de nuevo
 const LS = { url:'crm_url', key:'crm_key', cred:'crm_cred' };
@@ -823,12 +824,14 @@ function guardarPorDetras(pedido, msj) {
 }
 // Leads: sin orden de canales. Llamar y WhatsApp solo abren el chat; vos marcás: Hablamos (abre "¿Qué se habló?") o No contestó + por dónde.
 // WhatsApp cuenta como mensaje de la cadencia (el próximo usa el siguiente texto); Instagram solo como intento.
-const bNoContestoLead = x => el('button', { cls:'btn', onclick: e => {
+// cerrar(): lo pasa a "Cerrar: no contesta" ahí mismo, aunque no haya hecho los 10 intentos
+const bNoContestoLead = (x, cerrar) => el('button', { cls:'btn', onclick: e => {
   const acc = e.currentTarget.parentNode, card = acc.closest('.t');
   const marcar = (txt, pedido) => el('button', { cls:'btn', onclick: () => { sacarDeHoy(card, x.id); guardarPorDetras(pedido(), 'Registrado: no contestó (' + txt + ')'); } }, txt);
   acc.replaceChildren(marcar('Llamada', () => api('api_accion', x.id, 'LLAMADA_NO')),
     marcar('WhatsApp', () => api('api_accion', x.id, 'MENSAJE', x.codigo + '-1', ((x.opciones || [])[0] || {}).texto || '')),
-    marcar('Instagram', () => api('api_accion', x.id, 'MENSAJE', 'Instagram', '')));
+    marcar('Instagram', () => api('api_accion', x.id, 'MENSAJE', 'Instagram', '')),
+    cerrar ? el('button', { cls:'btn cerrar', onclick: cerrar }, 'Cerrar') : '');
 }}, 'No contestó');
 // Lead que terminó los 10 intentos: mensaje de cierre, se archiva como "No contesta" y vuelve solo a Hoy en 45 días
 const cierreNC = x => ({ label:'Cerrar: no contesta', cls:'cerrar', despues:'Después: se archiva como “No contesta” y vuelve sola a Hoy en 45 días',
@@ -1225,15 +1228,22 @@ function pintarHoy(r, viejo) {
   const yaHoy = x => x.intento > 0 && x.diasSin === 0;
   const leads = [].concat(L('llamar').filter(x => !yaHoy(x)).map(x => Object.assign({ _t:'llamar' }, x)), L('llamar').filter(yaHoy).map(x => Object.assign({ _t:'llamar' }, x)),
     L('mensajes').map(x => Object.assign({ _t:'msj' }, x)), L('atento').filter(x => x.tipo === 'calificar').map(x => Object.assign({ _t:'calif' }, x)));
-  sec('leads', 'Leads', 'intentos y calificar', 'Ningún lead para hoy.', leads, x =>
+  // "No contestó → Cerrar": la misma fila pasa a cierre (en PC se abre el mensaje directo)
+  const aCerrar = x => e => {
+    const card = e.currentTarget.closest('.t'), nuevo = pintarLead(Object.assign({}, x, { cerrar:true, opciones: CIERRE_NC(String(x.nombre).split(' - ')[0].split(' ')[0]) }));
+    card.replaceWith(nuevo);
+    const b = nuevo.querySelector('.acc .btn.cerrar'); if (b) b.click();
+  };
+  const pintarLead = x =>
     x._t === 'llamar' && x.cerrar && !esEscritorio() ? tarjetaEnvio(x, cierreNC(x).ops[0].texto, cierreNC(x).enviar)
     : x._t === 'llamar' ? item(x, '', { extra: [x.ultimo ? el('div', { cls:'dato' }, 'Último intento: ' + x.ultimo) : '',
         yaHoy(x) ? el('div', { cls:'dato', style:'color:var(--dorado-oscuro);font-weight:600' }, 'Ya lo intentaste hoy: probá en otro horario o por otro canal') : ''].filter(Boolean),
       botones:[x.wa ? el('button', { cls:'btn pri ico', icon:'tel', 'data-cel':'1', 'aria-label':'Llamar', onclick: () => abrirExterno(waUrl(x.wa)) }) : '',
         x.wa ? el('button', { cls:'btn sec ico', icon:'wa', 'data-cel':'1', 'aria-label':'WhatsApp', onclick: () => abrirExterno(waUrl(x.wa, ((x.opciones || [])[0] || {}).texto)) }) : '',
-        x.cerrar ? '' : bRegistrar(x, 'Hablamos', true), x.cerrar ? '' : bNoContestoLead(x)], acc:'lead', mensaje: x.cerrar ? cierreNC(x) : undefined })
+        x.cerrar ? '' : bRegistrar(x, 'Hablamos', true), x.cerrar ? '' : bNoContestoLead(x, aCerrar(x))], acc:'lead', mensaje: x.cerrar ? cierreNC(x) : undefined })
     : x._t === 'msj' ? filaEnvio(x)
-    : item(x, 'Calificar', { botones:[bLlamar(x), bAbrir(x, 'Cargar búsqueda')] }));
+    : item(x, 'Calificar', { botones:[bLlamar(x), bAbrir(x, 'Cargar búsqueda')] });
+  sec('leads', 'Leads', 'intentos y calificar', 'Ningún lead para hoy.', leads, pintarLead);
   // Notas sueltas: lo que anotaste con el atajo y todavía no asignaste a nadie (se ordena acá; + para anotar)
   const cuerpoNotas = el('div');
   const notas = el('details', { cls:'blk' + (r.paraOrdenar ? '' : ' vacio'), id:'sec-notas' },
