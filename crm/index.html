@@ -472,8 +472,8 @@
 <div class="busca-g"><input id="qGlobal" type="search" placeholder="Buscar personas, propiedades o notas" autocomplete="off" enterkeyhint="search"><div id="resBusca"></div></div>
 <main id="lista"></main>
 <nav class="tabs">
-  <button id="tBuscar" class="on"><span data-i="cartera"></span>Cartera</button>
-  <button id="tHoy"><span data-i="hoy"></span>Hoy</button>
+  <button id="tHoy" class="on"><span data-i="hoy"></span>Hoy</button>
+  <button id="tBuscar"><span data-i="cartera"></span>Cartera</button>
   <button id="tNuevo"><span data-i="mas"></span>Nuevo</button>
 </nav>
 <div id="ficha"></div>
@@ -485,7 +485,7 @@
 
 <script>
 const VERSION = '62';
-const COMPILACION = '62.1';   // cambia con cada ajuste de la app (sin cambiar Code.gs): se ve en Ajustes                               // tiene que coincidir con VERSION en Code.gs
+const COMPILACION = '62.2';   // cambia con cada ajuste de la app (sin cambiar Code.gs): se ve en Ajustes                               // tiene que coincidir con VERSION en Code.gs
 const waUrl = (tel, texto) => 'https://wa.me/' + tel + (texto ? '?text=' + encodeURIComponent(texto) : '');   // abre la app de WhatsApp instalada
 const BLOQUEO_MIN = 60;                            // minutos en segundo plano antes de pedir Face ID de nuevo
 const LS = { url:'crm_url', key:'crm_key', cred:'crm_cred' };
@@ -1270,7 +1270,7 @@ function pintarHoy(r, viejo) {
   const montarNotas = () => { if (!cuerpoNotas.childNodes.length) paraOrdenar(cuerpoNotas, () => { clearTimeout(recargaHoy); recargaHoy = setTimeout(() => { if (document.getElementById('tHoy').classList.contains('on')) verHoy(); }, 4000); }); };
   notas.addEventListener('toggle', () => { estado.abiertos.notas = notas.open; guardarEstado(); if (notas.open) montarNotas(); });
   if (estado.abiertos.notas) { notas.open = true; montarNotas(); }
-  l.append(notas);
+  pulso.after(notas);   // Notas sueltas arriba de todo, debajo de los 4 números
   l.append(semana());
   // Cuando tengas tiempo: relación (cumpleaños, aniversarios, fiestas) y revivir, todo plegado
   l.append(el('div', { cls:'sep-hoy' }, 'Cuando tengas tiempo'));
@@ -1393,10 +1393,10 @@ function verBuscar() {
         // Todos y Sin paso: todo junto, un segmento abajo del otro
         if (filtro !== 'vend' && filtro !== 'comp') return llenos.flatMap(([t, ys]) => [el('div', { cls:'sep-c' }, t, el('span', {}, ys.length)), esEscritorio() ? cabeceraPC(true) : '', ...ys.map(x => tarjetaCartera(x))]);
         // Venden / Compran: sus segmentos como solapas, uno a la vez (se acuerda cuál elegiste)
-        const sel = llenos.find(g => g[0] === sessionStorage.getItem('crm_seg')) || llenos[0];
+        const sel = llenos.find(g => g[0] === sessionStorage.getItem('crm_segC')) || llenos[0];
         const corto = t => t.split(' · ')[1];
         return [el('div', { cls:'deslizable segs' }, ...llenos.map(([t, ys]) => el('button', { cls:'chip' + (t === sel[0] ? ' on' : ''), type:'button', title:t,
-            onclick: () => { sessionStorage.setItem('crm_seg', t); pintar(); } }, corto(t), el('em', {}, ys.length)))),
+            onclick: () => { sessionStorage.setItem('crm_segC', t); pintar(); } }, corto(t), el('em', {}, ys.length)))),
           esEscritorio() ? cabeceraPC(true) : '', ...sel[1].map(x => tarjetaCartera(x))];
       })() : [el('div', { cls:'vacio' }, 'Nadie en este filtro.')]),
       datos.pausados ? fuera('Pausados', 'vuelven solos a Hoy', datos.pausados, x => 'Vuelve el ' + String(x.vuelve).slice(0, 5) + (x.para && x.para !== 'retomar' ? ' · ' + x.para : '')) : '',
@@ -2482,9 +2482,8 @@ document.addEventListener('visibilitychange', () => {
 });
 function arrancar() {
   desbloqueado = true; marcarActivo();
-  verBuscar();
+  verHoy();   // Hoy es el inicio; Cartera la abrís vos cuando la necesitás
   setTimeout(avisoBorrador, 800);
-  api('api_hoy').then(r => { LINKS = r.links || {}; try { localStorage.setItem(LS_HOY, JSON.stringify({ dia: new Date().toLocaleDateString('sv'), r })); } catch (e) {} }).catch(() => {});
   const id = sessionStorage.getItem('crm_vista');
   if (id) abrir(id, sessionStorage.getItem('crm_seg') || '').catch(() => sessionStorage.removeItem('crm_vista'));
 }
