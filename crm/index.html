@@ -424,6 +424,7 @@
     .pl select { font-size:13.5px; padding:5px 6px; min-height:0; border-radius:8px; border:1px solid transparent; background:none; width:100%; cursor:pointer; }
     .pl select:hover, .pl select:focus { border-color:var(--linea); background:var(--blanco); }
     .pl .tenue { color:var(--tinta-suave); font-size:13.5px; padding:5px 6px; display:inline-block; }
+    .pl .cont { display:flex; align-items:center; gap:4px; } .pl .cont .pill { white-space:nowrap; } .pl .btn.mini { padding:0 7px; min-height:22px; line-height:20px; font-size:14px; }
     .pl .dots { display:flex; gap:3px; margin-top:6px; } .pl .dots i { width:7px; height:7px; border-radius:50%; background:var(--linea); } .pl .dots i.on { background:var(--verde); }
     .pl .celda { position:relative; border:1px solid transparent; border-radius:8px; padding:5px 8px; margin:-5px -8px; cursor:text; font-size:14px; line-height:1.35; min-height:30px; }
     .pl .celda:hover { border-color:var(--linea); background:var(--blanco); }
@@ -485,7 +486,7 @@
 
 <script>
 const VERSION = '62';
-const COMPILACION = '62.3';   // cambia con cada ajuste de la app (sin cambiar Code.gs): se ve en Ajustes                               // tiene que coincidir con VERSION en Code.gs
+const COMPILACION = '62.4';   // cambia con cada ajuste de la app (sin cambiar Code.gs): se ve en Ajustes                               // tiene que coincidir con VERSION en Code.gs
 const waUrl = (tel, texto) => 'https://wa.me/' + tel + (texto ? '?text=' + encodeURIComponent(texto) : '');   // abre la app de WhatsApp instalada
 const BLOQUEO_MIN = 60;                            // minutos en segundo plano antes de pedir Face ID de nuevo
 const LS = { url:'crm_url', key:'crm_key', cred:'crm_cred' };
@@ -843,7 +844,9 @@ const bNoContestoLead = (x, cerrar) => el('button', { cls:'btn', onclick: e => {
 // Lead que terminó los 10 intentos: mensaje de cierre, se archiva como "No contesta" y vuelve solo a Hoy en 45 días
 const cierreNC = x => ({ label:'Cerrar: no contesta', cls:'cerrar', despues:'Después: se archiva como “No contesta” y vuelve sola a Hoy en 45 días',
   ops: x.opciones && x.opciones.length ? x.opciones : CIERRE_NC(String(x.nombre).split(' - ')[0].split(' ')[0]),
-  enviar: tx => api('api_accion', x.id, 'DESCARTAR', 'NO CONTESTA', tx) });
+  enviar: tx => api('api_accion', x.id, 'DESCARTAR', 'NO CONTESTA', tx), sinMsj: () => api('api_accion', x.id, 'DESCARTAR', 'NO CONTESTA', '') });
+// Cerrar sin mandar nada: la tarjeta se va y se guarda por detrás
+const bCerrarSinMsj = (card, x) => el('button', { cls:'btn', onclick: () => { sacarDeHoy(card, x.id); guardarPorDetras(cierreNC(x).sinMsj(), 'Cerrado: no contesta'); } }, 'Cerrar sin mensaje');
 // WhatsApp chico, solo ícono: abre el chat vacío (sirve aunque el contacto todavía no esté en la agenda)
 const bWaChico = tel => tel ? el('button', { cls:'btn sec ico', icon:'wa', 'aria-label':'Abrir WhatsApp', onclick: () => abrirExterno(waUrl(tel)) }) : '';
 const bAbrir = (x, t, pri) => el('button', { cls:'btn' + (pri ? ' pri' : ''), onclick: () => abrir(x.id, 'contacto') }, t);
@@ -960,8 +963,10 @@ function filaPC(x, o) {
     const ed = el('div', { cls:'editor' }, el('div', { cls:'pista', style:'margin:0 0 4px' }, '¿Por qué lo descartás?'),
       chipsUno(MOTIVOS.map(mot), '', t => {
         const m = MOTIVOS.find(z => mot(z) === t), antes = [...cel.childNodes];
-        ed.remove(); cel.replaceChildren(el('span', { cls:'tenue', style:'color:var(--alerta)' }, 'Descartado · ' + t)); row.classList.add('hecho'); if (o.enHoy) tocado(x.id);
-        guardar(() => api('api_accion', x.id, 'DESCARTAR', m, ''), () => cel.replaceChildren(...antes));
+        ed.remove();
+        if (o.enHoy) return sacarDeHoy(row, x.id), guardarPorDetras(enCola(x.id, () => api('api_accion', x.id, 'DESCARTAR', m, '')), 'Descartado · ' + t);
+        const padre = row.parentNode, sig = row.nextSibling; row.remove(); toast('Descartado · ' + t);   // Cartera: se va de la lista; si falla, vuelve
+        guardar(() => api('api_accion', x.id, 'DESCARTAR', m, ''), () => { cel.replaceChildren(...antes); padre.insertBefore(row, sig); toast('No se pudo descartar a ' + nombre, true); });
       }));
     cel.append(ed);
   };
@@ -972,7 +977,13 @@ function filaPC(x, o) {
   let etapa;
   if (o.lead) {
     const max = x.maxIntentos || 10, n = Math.min(x.intento || 0, max);
-    etapa = el('div', { cls:'c-etapa' }, el('span', { cls:'pill oro' }, 'Intentos ' + n + '/' + max), el('div', { cls:'dots' }, ...Array.from({ length:max }, (_, k) => el('i', { cls: k < n ? 'on' : '' }))));
+    // − / +: para los intentos que hiciste y no registraste (cambia solo el número; a los 10 te lo propone cerrar)
+    let k = n; const pill = el('span', { cls:'pill oro' }), dots = el('div', { cls:'dots' });
+    let ya = false, pintar = () => { if (ya && /^Intento \d+ de/.test(x.porque || '')) { x.porque = 'Intento ' + Math.min(k + 1, max) + ' de ' + max; pintarPX(); }
+      pill.textContent = 'Intentos ' + k + '/' + max; dots.replaceChildren(...Array.from({ length:max }, (_, i) => el('i', { cls: i < k ? 'on' : '' }))); };
+    const mover = d => () => { const a = k; k = Math.max(0, Math.min(max, k + d)); if (k === a) return; x.intento = k; pintar(); guardar(() => api('api_guardar', x.id, { INTENTO: k }), () => { k = x.intento = a; pintar(); }); };
+    pintar(); ya = true;
+    etapa = el('div', { cls:'c-etapa' }, el('div', { cls:'cont' }, el('button', { cls:'btn mini', 'aria-label':'Un intento menos', onclick: mover(-1) }, '−'), pill, el('button', { cls:'btn mini', 'aria-label':'Un intento más', onclick: mover(1) }, '+')), dots);
   } else {
     const s = soloVende ? select(ETAPA_VENTA, x.eV ?? x.etapa ?? '', ETAPA_VENTA_CORTO) : select(ETAPA_COMPRA, x.eC ?? x.etapaC ?? '', ETAPA_COMPRA_TXT);
     s.append(el('option', { value:'DESCARTAR' }, 'Descartar…'));
@@ -1058,6 +1069,7 @@ function filaPC(x, o) {
       i ? (op.enfoque || 'Otro enfoque').replace(/^Otro enfoque:\s*/, '').split('. ')[0] : 'Principal'))) : '';
     const caja = el('div', { cls:'inline' }, chips, texto, el('div', { cls:'pie' }, el('span', { cls:'izq' }, m.despues || ''),
       el('button', { cls:'btn', onclick: () => { caja.remove(); row.classList.remove('abierta'); } }, 'Cancelar'),
+      m.sinMsj ? bCerrarSinMsj(row, x) : '',
       el('button', { cls:'btn pri', onclick: () => {
         const tx = texto.value;
         if (/\{\w+\}/.test(tx)) return toast('El mensaje tiene datos sin completar entre llaves: completalos o abrí la ficha', true);
@@ -1257,7 +1269,7 @@ function pintarHoy(r, viejo) {
     const b = nuevo.querySelector('.acc .btn.cerrar'); if (b) b.click();
   };
   const pintarLead = x =>
-    x._t === 'llamar' && x.cerrar && !esEscritorio() ? tarjetaEnvio(x, cierreNC(x).ops[0].texto, cierreNC(x).enviar)
+    x._t === 'llamar' && x.cerrar && !esEscritorio() ? (t => (t.querySelector('.acc').append(bCerrarSinMsj(t, x)), t))(tarjetaEnvio(x, cierreNC(x).ops[0].texto, cierreNC(x).enviar))
     : x._t === 'llamar' ? item(x, '', { extra: [x.ultimo ? el('div', { cls:'dato' }, 'Último intento: ' + x.ultimo) : '',
         yaHoy(x) ? el('div', { cls:'dato', style:'color:var(--dorado-oscuro);font-weight:600' }, 'Ya lo intentaste hoy: probá en otro horario o por otro canal') : ''].filter(Boolean),
       botones:[x.wa ? el('button', { cls:'btn pri ico', icon:'wa', 'data-cel':'1', 'aria-label':'WhatsApp', onclick: () => abrirExterno(waUrl(x.wa, ((x.opciones || [])[0] || {}).texto)) }) : '',
