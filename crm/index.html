@@ -433,6 +433,8 @@
     .pl .dots { display:flex; gap:3px; margin-top:6px; } .pl .dots i { width:7px; height:7px; border-radius:50%; background:var(--linea); } .pl .dots i.on { background:var(--verde); }
     .pl .celda { position:relative; border:1px solid transparent; border-radius:8px; padding:5px 8px; margin:-5px -8px; cursor:text; font-size:14px; line-height:1.35; min-height:30px; }
     .pl .celda:hover { border-color:var(--linea); background:var(--blanco); }
+    .pl .c-qp .largo { display:-webkit-box; -webkit-line-clamp:5; -webkit-box-orient:vertical; overflow:hidden; }
+    .pl .editor .antes { font-size:13px; line-height:1.4; color:var(--tinta-suave); background:#FBFAF6; border-radius:8px; padding:6px 8px; margin-bottom:6px; max-height:180px; overflow:auto; white-space:pre-wrap; }
     .pl .celda .vacio { color:var(--tinta-suave); font-style:italic; padding:0; }
     .pl .c-px.rojo > span { color:var(--alerta); font-weight:600; } .pl .c-px.rojo > small:first-of-type { color:var(--alerta); }
     /* Editor de la celda: flota encima, más ancho que la celda (no se corta) */
@@ -491,7 +493,7 @@
 
 <script>
 const VERSION = '63';
-const COMPILACION = '63.2';   // cambia con cada ajuste de la app (sin cambiar Code.gs): se ve en Ajustes                               // tiene que coincidir con VERSION en Code.gs
+const COMPILACION = '63.3';   // cambia con cada ajuste de la app (sin cambiar Code.gs): se ve en Ajustes                               // tiene que coincidir con VERSION en Code.gs
 const waUrl = (tel, texto) => 'https://wa.me/' + tel + (texto ? '?text=' + encodeURIComponent(texto) : '');   // abre la app de WhatsApp instalada
 const BLOQUEO_MIN = 60;                            // minutos en segundo plano antes de pedir Face ID de nuevo
 const LS = { url:'crm_url', key:'crm_key', cred:'crm_cred' };
@@ -1004,7 +1006,7 @@ function filaPC(x, o) {
   const qp = el('div', { cls:'c-qp celda', title:'Tocá para anotar qué pasó', onclick: e => { if (!e.target.closest('.editor')) editarQP(); } });
   const pintarQP = () => {
     const tipo = String(x.ultimo || '').split(' · ').slice(1).join(' · '), t = x.nota ? (x.notaDe ? x.notaDe + ': ' : '') + x.nota : tipo ? tipo.charAt(0).toUpperCase() + tipo.slice(1) : '';
-    qp.replaceChildren(t ? el('span', {}, t) : el('span', { cls:'vacio' }, 'Anotar qué pasó'), x.ultimo ? el('small', {}, String(x.ultimo).split(' · ')[0]) : '');
+    qp.replaceChildren(t ? el('span', { cls:'largo', title:t }, t) : el('span', { cls:'vacio' }, 'Anotar qué pasó'), x.ultimo ? el('small', {}, String(x.ultimo).split(' · ')[0]) : '');
   };
   // Próximo paso
   const px = el('div', { cls:'c-px celda', title:'Tocá para cambiar el próximo paso', onclick: e => { if (!e.target.closest('.editor')) editarPX(); } });
@@ -1019,8 +1021,9 @@ function filaPC(x, o) {
   const editor = (celda, ...hijos) => { celda.querySelectorAll('.editor').forEach(e => e.remove()); const ed = el('div', { cls:'editor' }, ...hijos); celda.append(ed); return ed; };
   const editarQP = () => {
     const inp = el('input', { placeholder:'¿Qué se habló?' });
+    const antes = x.nota ? el('div', { cls:'antes' }, el('b', {}, 'Antes' + (x.notaDe ? ' (' + x.notaDe + (x.ultimo ? ', ' + String(x.ultimo).split(' · ')[0] : '') + ')' : '') + ': '), x.nota) : '';
     const canales = chipsUno(o.lead ? ['Llamada', 'WhatsApp', 'No atendió'] : ['Llamada', 'WhatsApp', 'Visita', 'Reunión', 'No atendió'], 'Llamada', () => inp.focus());
-    const ed = editor(qp, inp, canales, el('div', { cls:'pista' }, 'Enter: guarda y pasa a Próximo paso · Esc: cancela'));
+    const ed = editor(qp, antes, inp, canales, el('div', { cls:'pista' }, 'Enter: guarda y pasa a Próximo paso · Esc: cancela'));
     inp.focus();
     inp.onkeydown = e => {
       if (e.key === 'Escape') return ed.remove();
@@ -1043,10 +1046,12 @@ function filaPC(x, o) {
     let dias = 1;
     const inp = el('input', { placeholder:'¿Qué sigue?' }), fecha = el('input', { type:'date', style:'display:none' });
     if (x._px && x._px.que) inp.value = x._px.que;
+    const previo = (x._px ? x._px.que : px.querySelector('span:not(.vacio)') && px.querySelector('span').textContent) || '';
+    const antes = previo && !x._px ? el('div', { cls:'antes' }, el('b', {}, 'Ahora: '), previo) : '';
     const chips = chipsUno(CUANDO.map(c => c[0]), 'Mañana', t => { dias = CUANDO.find(c => c[0] === t)[1];
       if (dias === 'CRM') return listo(true);
       fecha.style.display = dias === null ? '' : 'none'; (dias === null ? fecha : inp).focus(); });
-    const ed = editor(px, inp, chips, fecha, el('div', { cls:'pista' }, 'Enter guarda · Esc cancela'));
+    const ed = editor(px, antes, inp, chips, fecha, el('div', { cls:'pista' }, 'Enter guarda · Esc cancela'));
     inp.focus();
     const listo = crm => {
       const que = inp.value.trim();
