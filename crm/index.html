@@ -485,7 +485,7 @@
 
 <script>
 const VERSION = '62';
-const COMPILACION = '62.2';   // cambia con cada ajuste de la app (sin cambiar Code.gs): se ve en Ajustes                               // tiene que coincidir con VERSION en Code.gs
+const COMPILACION = '62.3';   // cambia con cada ajuste de la app (sin cambiar Code.gs): se ve en Ajustes                               // tiene que coincidir con VERSION en Code.gs
 const waUrl = (tel, texto) => 'https://wa.me/' + tel + (texto ? '?text=' + encodeURIComponent(texto) : '');   // abre la app de WhatsApp instalada
 const BLOQUEO_MIN = 60;                            // minutos en segundo plano antes de pedir Face ID de nuevo
 const LS = { url:'crm_url', key:'crm_key', cred:'crm_cred' };
@@ -647,10 +647,12 @@ function multi(opciones, valorStr, buscador, uno) {
 function aISO(ddmmyyyy) { const m = String(ddmmyyyy || '').match(/^(\d{2})\/(\d{2})\/(\d{4})/); return m ? m[3] + '-' + m[2] + '-' + m[1] : ''; }
 function isoLocal(x) { return [x.getFullYear(), String(x.getMonth() + 1).padStart(2, '0'), String(x.getDate()).padStart(2, '0')].join('-'); }
 function tabs(id) { ['tHoy','tBuscar','tNuevo'].forEach(b => document.getElementById(b).classList.toggle('on', b === id)); }
-// En PC, WhatsApp va directo a WhatsApp Web y siempre en la MISMA pestaña ("crm_wa"): la primera vez la abre, después la reusa.
-// ponytail: no puede tomar una pestaña de WhatsApp Web que abriste a mano (el navegador no deja); usá la que abre el CRM.
+// En PC, WhatsApp va directo a WhatsApp Web. Una página no puede reusar la pestaña de WhatsApp Web (WhatsApp corta el vínculo
+// y el navegador borra el nombre de la pestaña): cada clic abre otra. Con la extensión crm/extension instalada, abre el chat en tu pestaña.
 const waWeb = url => { const m = url.match(/^https:\/\/wa\.me\/(\d+)(?:\?text=(.*))?$/); return m && 'https://web.whatsapp.com/send?phone=' + m[1] + (m[2] ? '&text=' + m[2] : ''); };
-function abrirExterno(url) { if (esEscritorio() && waWeb(url)) { const w = window.open(waWeb(url), 'crm_wa'); if (w) { w.opener = null; w.focus(); } return w; }
+function abrirExterno(url) {
+  if (esEscritorio() && waWeb(url) && document.documentElement.dataset.crmWa) return window.postMessage({ tipo:'crm-wa', url: waWeb(url) }, location.origin);   // con la extensión: en tu pestaña de WhatsApp Web
+  if (esEscritorio() && waWeb(url)) { const w = window.open(waWeb(url), 'crm_wa'); if (w) { w.opener = null; w.focus(); } return w; }
   if (esEscritorio()) return window.open(url, '_blank', 'noopener'); const a = el('a', { href:url }); document.body.append(a); a.click(); a.remove(); }   // en PC, otra pestaña: el CRM queda abierto
 const esEscritorio = () => matchMedia('(min-width: 900px)').matches;
 // Abre el chat con el mensaje ya escrito: solo tocás Enviar (WhatsApp no deja mandarlo solo). Sin teléfono, lo copia.
