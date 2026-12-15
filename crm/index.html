@@ -290,6 +290,8 @@
   .deslizable { display:flex; gap:6px; overflow-x:auto; margin:10px -16px 4px; padding:0 16px 4px; scrollbar-width:none; }
   .deslizable::-webkit-scrollbar { display:none; }
   .deslizable .chip { white-space:nowrap; flex:none; }
+  .segs { margin-top:14px; margin-bottom:10px; } .segs .chip { font-size:13.5px; padding:6px 12px; } .segs .chip em { font-style:normal; font-weight:700; margin-left:6px; color:var(--tinta-suave); }
+  .segs .chip.on { background:var(--verde-profundo); border-color:var(--verde-profundo); color:#fff; } .segs .chip.on em { color:#fff; } .segs .chip.on::after { content:none; }
   .grupo { font-size:12px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--tinta-suave); margin:16px 2px 6px; }
   .tiles { display:grid; grid-template-columns:repeat(auto-fill, minmax(78px, 1fr)); gap:8px; }
   .tile { background:var(--blanco); border:1px solid var(--linea); border-radius:14px; padding:12px 6px 10px; text-align:center; cursor:pointer; }
@@ -483,7 +485,7 @@
 
 <script>
 const VERSION = '60';
-const COMPILACION = '60.3';   // cambia con cada ajuste de la app (sin cambiar Code.gs): se ve en Ajustes                               // tiene que coincidir con VERSION en Code.gs
+const COMPILACION = '60.4';   // cambia con cada ajuste de la app (sin cambiar Code.gs): se ve en Ajustes                               // tiene que coincidir con VERSION en Code.gs
 const waUrl = (tel, texto) => 'https://wa.me/' + tel + (texto ? '?text=' + encodeURIComponent(texto) : '');   // abre la app de WhatsApp instalada
 const BLOQUEO_MIN = 60;                            // minutos en segundo plano antes de pedir Face ID de nuevo
 const LS = { url:'crm_url', key:'crm_key', cred:'crm_cred' };
@@ -1241,7 +1243,7 @@ function pintarHoy(r, viejo) {
     : x._t === 'llamar' ? item(x, '', { extra: [x.ultimo ? el('div', { cls:'dato' }, 'Último intento: ' + x.ultimo) : '',
         yaHoy(x) ? el('div', { cls:'dato', style:'color:var(--dorado-oscuro);font-weight:600' }, 'Ya lo intentaste hoy: probá en otro horario o por otro canal') : ''].filter(Boolean),
       botones:[x.wa ? el('button', { cls:'btn pri ico', icon:'wa', 'data-cel':'1', 'aria-label':'WhatsApp', onclick: () => abrirExterno(waUrl(x.wa, ((x.opciones || [])[0] || {}).texto)) }) : '',
-        x.cerrar ? '' : bRegistrar(x, 'Hablamos', true), x.cerrar ? '' : bNoContestoLead(x, aCerrar(x))], acc:'lead', mensaje: x.cerrar ? cierreNC(x) : undefined })
+        x.cerrar ? '' : bRegistrar(x, 'Hablamos', true), x.cerrar ? '' : bNoContestoLead(x, esEscritorio() ? aCerrar(x) : null), x.cerrar ? '' : el('button', { cls:'btn cerrar', 'data-cel':'1', onclick: aCerrar(x) }, 'Cerrar')], acc:'lead', mensaje: x.cerrar ? cierreNC(x) : undefined })
     : x._t === 'msj' ? filaEnvio(x)
     : item(x, 'Calificar', { botones:[bWhatsApp(x), bAbrir(x, 'Cargar búsqueda')] });
   sec('leads', 'Leads', 'intentos y calificar', 'Ningún lead para hoy.', leads, pintarLead);
@@ -1370,8 +1372,15 @@ function verBuscar() {
     const fuera = (titulo, ayuda, ys, dato) => plegado(titulo, ys.length, ayuda, () => ys.map(x => filaCartera(Object.assign({}, x, { vuelve: '' }), null, el('div', { cls:'dato' }, dato(x)))),
       el('div', { cls:'actual', style:'margin:4px 2px 8px' }, 'Para que vuelva a la Cartera: abrilo y tocá su estado, arriba.'));
     res.replaceChildren(
-      ...(xs.length ? grupos.filter(g => g[1].length).flatMap(([t, ys]) => [el('div', { cls:'sep-c' }, t, el('span', {}, ys.length)), esEscritorio() ? cabeceraPC(true) : '', ...ys.map(x => tarjetaCartera(x))])
-        : [el('div', { cls:'vacio' }, 'Nadie en este filtro.')]),
+      ...(xs.length ? (() => {
+        // Segmentos como solapas: se ve uno a la vez (se acuerda cuál elegiste)
+        const llenos = grupos.filter(g => g[1].length);
+        const sel = llenos.find(g => g[0] === sessionStorage.getItem('crm_seg')) || llenos[0];
+        const corto = t => t.split(' · ')[1];
+        return [el('div', { cls:'deslizable segs' }, ...llenos.map(([t, ys]) => el('button', { cls:'chip' + (t === sel[0] ? ' on' : ''), type:'button', title:t,
+            onclick: () => { sessionStorage.setItem('crm_seg', t); pintar(); } }, corto(t), el('em', {}, ys.length)))),
+          esEscritorio() ? cabeceraPC(true) : '', ...sel[1].map(x => tarjetaCartera(x))];
+      })() : [el('div', { cls:'vacio' }, 'Nadie en este filtro.')]),
       datos.pausados ? fuera('Pausados', 'vuelven solos a Hoy', datos.pausados, x => 'Vuelve el ' + String(x.vuelve).slice(0, 5) + (x.para && x.para !== 'retomar' ? ' · ' + x.para : '')) : '',
       datos.archivados ? fuera('Archivados', 'no vuelven solos', datos.archivados, x => (x.motivo || 'Sin motivo') + (x.desde ? ' · desde ' + x.desde.slice(0, 5) : '')) : '');
   };
