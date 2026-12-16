@@ -115,6 +115,7 @@
   .item .botones { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
   .item .botones .btn { padding:10px 12px; font-size:14px; flex:1 1 40%; justify-content:center; }
   .rojo { color:var(--alerta); font-weight:600; }
+  textarea.notas { width:100%; min-height:0; resize:none; font-size:14px; line-height:1.4; border:1px solid var(--linea); border-radius:12px; padding:8px 12px; margin-bottom:10px; background:var(--blanco); }
   .sobre { font-size:14px; background:var(--blanco); border:1px solid var(--linea); border-radius:12px; padding:8px 12px; margin-bottom:10px; white-space:pre-wrap;
     display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; cursor:pointer; }
   .sobre.abierto { display:block; }
@@ -492,8 +493,8 @@
 <div id="cargando">Cargando</div>
 
 <script>
-const VERSION = '63';
-const COMPILACION = '63.3';   // cambia con cada ajuste de la app (sin cambiar Code.gs): se ve en Ajustes                               // tiene que coincidir con VERSION en Code.gs
+const VERSION = '64';
+const COMPILACION = '64.0';   // cambia con cada ajuste de la app (sin cambiar Code.gs): se ve en Ajustes                               // tiene que coincidir con VERSION en Code.gs
 const waUrl = (tel, texto) => 'https://wa.me/' + tel + (texto ? '?text=' + encodeURIComponent(texto) : '');   // abre la app de WhatsApp instalada
 const BLOQUEO_MIN = 60;                            // minutos en segundo plano antes de pedir Face ID de nuevo
 const LS = { url:'crm_url', key:'crm_key', cred:'crm_cred' };
@@ -573,12 +574,12 @@ function el(tag, attrs, ...hijos) {
 }
 let toastT;
 // ponytail: solo errores. Lo demás ("Guardado", "Copiado"...) no se muestra: alcanza con la línea dorada de arriba.
-function toast(m, error) {
-  if (!error) return;
+function toast(m, error, breve) {
+  if (!error && !breve) return;   // breve: "Listo" de un toque, 1,5 s
   const t = document.getElementById('toast');
   t.textContent = m; t.className = error ? 'error' : ''; t.style.display = 'block';
   clearTimeout(toastT); t.onclick = () => t.style.display = 'none';
-  if (!error) toastT = setTimeout(() => t.style.display = 'none', 4000);
+  if (!error) toastT = setTimeout(() => t.style.display = 'none', breve ? 1500 : 4000);
 }
 const cfg = () => ({ url: localStorage.getItem(LS.url), key: localStorage.getItem(LS.key) });
 let pendientes = 0;
@@ -785,6 +786,7 @@ function item(x, tag, o) {
   const dato = [x.prio ? 'P' + x.prio : '', tag || '', x.deuda ? el('span', { cls:'rojo' }, 'Debe opciones') : '', x.urgente ? el('span', { cls:'rojo' }, 'Fecha límite') : '',
     x.tel ? '' : el('span', { cls:'rojo' }, 'Sin teléfono')].filter(Boolean);
   const linea = []; dato.forEach((d, i) => { if (i) linea.push(' · '); linea.push(d); });
+  const botones = (o.botones || []).filter(Boolean).concat(o.acc !== 'lead' && !o.sinNC && x.id && x.tel !== false ? [bNoContesto(x)] : []);
   return el('div', { cls:'t' + (urgente(x) ? ' urge' : '') + (x.etapa || x.vendedor ? ' VEND' : ''), onclick: () => abrir(x.id, 'contacto') },
     el('div', { cls:'f1' }, el('span', { cls:'nom' }, String(x.nombre).split(' - ')[0]), dias ? el('span', { cls:'dias' + (x.atrasado ? ' rojo' : '') }, dias) : ''),
     x.resumen ? el('div', { cls:'busca' }, x.resumen) : (x.fuente ? el('div', { cls:'busca' }, 'Lead de ' + x.fuente + (x.alta ? ' · entró el ' + x.alta.slice(0, 5) : '')) : ''),
@@ -795,8 +797,14 @@ function item(x, tag, o) {
     x.porque ? el('div', { cls:'porque' }, x.porque) : (x.accion ? el('div', { cls:'porque' }, [x.accion, x.prox].filter(Boolean).join(' · ')) : ''),
     x.jugada ? el('div', { cls:'sug' }, 'Sugerencia: ' + x.jugada) : '',
     x.nota ? el('div', { cls:'nota1' }, '“' + x.nota + '”') : '',
-    o.botones && o.botones.filter(Boolean).length ? el('div', { cls:'acc' + (o.acc ? ' ' + o.acc : ''), onclick: e => e.stopPropagation() }, ...o.botones.filter(Boolean)) : '');
+    botones.length ? el('div', { cls:'acc' + (o.acc ? ' ' + o.acc : ''), onclick: e => e.stopPropagation() }, ...botones) : '');
 }
+// Celu, tarjetas de Hoy que no son leads: No contestó → Llamada (no atendió) o Dejé mensaje (escribiste o mandaste audio). Se va de Hoy y vuelve cuando toca.
+const bNoContesto = x => el('button', { cls:'btn', onclick: e => {
+  const acc = e.currentTarget.parentNode, card = acc.closest('.t');
+  const marcar = (txt, tipo) => el('button', { cls:'btn', onclick: () => { sacarDeHoy(card, x.id); toast('Listo', false, true); guardarPorDetras(api('api_accion', x.id, tipo), ''); } }, txt);
+  acc.replaceChildren(marcar('No atendió', 'LLAMADA_NO'), marcar('Dejé mensaje', 'DEJE_MENSAJE'));
+}}, 'No contestó');
 // El mismo orden en todas las listas: forma de pago (P1 primero) → el que hace más que no hablan
 const ordenar = xs => xs.slice().sort((a, b) =>
   (a.prio || 9) - (b.prio || 9)
@@ -1022,7 +1030,7 @@ function filaPC(x, o) {
   const editarQP = () => {
     const inp = el('input', { placeholder:'¿Qué se habló?' });
     const antes = x.nota ? el('div', { cls:'antes' }, el('b', {}, 'Antes' + (x.notaDe ? ' (' + x.notaDe + (x.ultimo ? ', ' + String(x.ultimo).split(' · ')[0] : '') + ')' : '') + ': '), x.nota) : '';
-    const canales = chipsUno(o.lead ? ['Llamada', 'WhatsApp', 'No atendió'] : ['Llamada', 'WhatsApp', 'Visita', 'Reunión', 'No atendió'], 'Llamada', () => inp.focus());
+    const canales = chipsUno(o.lead ? ['Llamada', 'WhatsApp', 'No atendió'] : ['Llamada', 'WhatsApp', 'Visita', 'Reunión', 'No atendió', 'Dejé mensaje'], 'Llamada', () => inp.focus());
     const ed = editor(qp, antes, inp, canales, el('div', { cls:'pista' }, 'Enter: guarda y pasa a Próximo paso · Esc: cancela'));
     inp.focus();
     inp.onkeydown = e => {
@@ -1032,6 +1040,10 @@ function filaPC(x, o) {
       const canal = canales.valor(), txt = inp.value.trim(), antes = [x.nota, x.notaDe, x.ultimo];
       const volver = () => { [x.nota, x.notaDe, x.ultimo] = antes; pintarQP(); };
       ed.remove();
+      if (canal === 'Dejé mensaje') {   // un toque + Enter: +1 intento, vuelve mañana
+        x.nota = ''; x.ultimo = ddmm(new Date()) + ' · dejé mensaje'; pintarQP(); hecho(); toast('Listo', false, true);
+        return guardar(() => api('api_accion', x.id, 'DEJE_MENSAJE'), volver);
+      }
       if (canal === 'No atendió') {   // el próximo intento lo calcula el CRM
         x.nota = ''; x.ultimo = ddmm(new Date()) + ' · llamada, no atendió'; pintarQP(); hecho();
         return guardar(() => api('api_accion', x.id, 'LLAMADA_NO'), volver);
@@ -1273,7 +1285,7 @@ function pintarHoy(r, viejo) {
     card.style.opacity = .4;   // "Quiere visitar" abre la ficha: espera a que quede en Visita
     await api('api_accion', x.id, tipo); toast(msj); luego();
   };
-  const pintarRespuesta = x => item(Object.assign({}, x, { jugada: '' }), (x.cadencia ? 'Lead · ' : '') + '¿Te respondió?', { botones: x.feedback
+  const pintarRespuesta = x => item(Object.assign({}, x, { jugada: '' }), (x.cadencia ? 'Lead · ' : '') + '¿Te respondió?', { sinNC:true, botones: x.feedback
     ? [el('button', { cls:'btn pri', onclick: marcar(x, 'QUIERE_VISITAR', 'Pasó a Visita: agendá la visita', () => { sessionStorage.setItem('crm_visita', x.id); abrir(x.id, 'agenda'); }) }, 'Quiere visitar'),
        el('button', { cls:'btn', onclick: marcar(x, 'MAS_OPCIONES', 'Quedó para mandarle más opciones') }, 'Mandar más'),
        el('button', { cls:'btn', onclick: marcar(x, 'SIN_RESPUESTA', 'Te lo vuelvo a mostrar') }, 'Todavía no')]
@@ -1885,7 +1897,7 @@ async function abrir(id, seg, ya) {
     const nueva = await api('api_lote', id, x.campos || {}, x.nota || '', x.error ? null : (x.proximo || null), [tipo, detalle || '', texto || '']);
     tocado(id); refrescar();
     if (x.accion) return toast('Registrado. Falta guardar lo que pasó', true);
-    pend = null; toast('Guardado'); reabrir(nueva);
+    pend = null; toast(tipo === 'DEJE_MENSAJE' ? 'Listo' : 'Guardado', false, tipo === 'DEJE_MENSAJE'); reabrir(nueva);
   };
   // Después de guardar se vuelve a dibujar la ficha, pero solo si seguís en ella (si la cerraste, no se reabre)
   const reabrir = ya => { try { if ((JSON.parse(localStorage.getItem('crm_borrador') || 'null') || {}).id == id) localStorage.removeItem('crm_borrador'); } catch (e) {}   // ya se guardó: el borrador quedó viejo
@@ -2077,9 +2089,11 @@ async function abrir(id, seg, ya) {
     // ── Temperatura arriba de todo
     const prio = PRIO_PAGO[d['BUSCA FORMA DE PAGO']];
     const linea = [prio ? 'P' + prio : 'sin forma de pago', d['FECHA LIMITE'] ? 'fecha límite ' + d['FECHA LIMITE'] : '', [d.FUENTE, d['FECHA ALTA'] ? 'desde ' + d['FECHA ALTA'] : ''].filter(Boolean).join(' · ')].filter(Boolean).join(' · ');
-    const sobre = d['SOBRE LA PERSONA']
-      ? el('div', { cls:'sobre', onclick: e => e.currentTarget.classList.toggle('abierto') }, d['SOBRE LA PERSONA'])
-      : el('div', { cls:'sobre', style:'color:var(--tinta-suave)', onclick: () => mostrar('perfil') }, 'Notas: todavía nada. Tocá para sumarlas en Perfil.');
+    // Notas (SOBRE LA PERSONA): arriba de Contacto, se escriben ahí mismo y se guardan con Guardar
+    const sobre = el('textarea', { cls:'notas', rows:'2', placeholder:'Notas: familia, trabajo, qué lo motiva, qué le preocupa, cómo le gusta que le hablen...',
+      oninput: e => { e.target.style.height = 'auto'; e.target.style.height = e.target.scrollHeight + 'px'; } });
+    sobre.value = d['SOBRE LA PERSONA'] || '';
+    requestAnimationFrame(() => { if (sobre.value) { sobre.style.height = 'auto'; sobre.style.height = Math.min(sobre.scrollHeight, 220) + 'px'; } });
 
     // ── Qué pasó
     const TIPOS_HECHO = ['Llamada','WhatsApp','Reunión','Prelisting','ACM','Visita'];
@@ -2139,6 +2153,7 @@ async function abrir(id, seg, ya) {
 
     pend = () => {
       const campos = {};
+      if (sobre.value !== (d['SOBRE LA PERSONA'] || '')) campos['SOBRE LA PERSONA'] = sobre.value;
       const t = tipo.valor(), habla = hablo.value.trim(), paso = proxTxt.value.trim();
       const x = { campos };
       if (habla && !t) x.suelto = habla;   // si pausás o archivás, se guarda como nota (no se pierde)
@@ -2172,10 +2187,11 @@ async function abrir(id, seg, ya) {
     const dir = [d['VENDE DIRECCION'], d['VENDE BARRIO']].filter(Boolean).join(', ');
     const q = '"' + (d['VENDE DIRECCION'] || '') + '" (site:zonaprop.com.ar OR site:argenprop.com OR site:mercadolibre.com.ar)';
     const compra = !!d['BUSCA TIPO'];
-    // Arriba de Qué pasó: WhatsApp (llamás por ahí) · No contestó
-    const botonesContacto = el('div', { cls:'fila3', style:'grid-template-columns:1fr 1fr' },
+    // Arriba de Qué pasó: WhatsApp (llamás por ahí) · No contestó (llamada) · Dejé mensaje (escribiste o mandaste audio). Un toque cada uno.
+    const botonesContacto = el('div', { cls:'fila3', style:'grid-template-columns:1fr 1fr 1fr' },
       r.wa ? el('button', { cls:'btn pri', icon:'wa', onclick: () => abrirExterno(waUrl(r.wa)) }, 'WhatsApp') : el('button', { cls:'btn', disabled:'' }, 'Sin tel'),
-      el('button', { cls:'btn', onclick: () => accion('LLAMADA_NO') }, 'No contestó'));
+      el('button', { cls:'btn', onclick: () => accion('LLAMADA_NO') }, 'No contestó'),
+      el('button', { cls:'btn', onclick: () => accion('DEJE_MENSAJE') }, 'Dejé mensaje'));
     const herramientas = el('div', {},
       vendedorNoCaptado ? el('div', { style:'margin-top:12px' },
         dir ? el('button', { cls:'btn ancho', onclick: () => abrirExterno('https://www.google.com/search?q=' + encodeURIComponent(q)) }, 'Buscar en portales: ' + dir)
@@ -2416,12 +2432,10 @@ async function abrir(id, seg, ya) {
   // ── PERFIL
   const segPerfil = () => {
     const con = formulario(d, CAMPOS_CONTACTO, listas);
-    const sobre = el('textarea', { style:'min-height:110px', placeholder:'Familia, hijos y edades, trabajo, qué lo motiva, qué le preocupa, cómo le gusta que le hablen...' }); sobre.value = d['SOBRE LA PERSONA'] || '';
     const estado = select(ESTADOS, d.ESTADO);
-    pend = () => { const campos = con.cambios(); if (sobre.value !== (d['SOBRE LA PERSONA'] || '')) campos['SOBRE LA PERSONA'] = sobre.value;
+    pend = () => { const campos = con.cambios();
       if (estado.value !== (d.ESTADO || '')) campos.ESTADO = estado.value; return { campos }; };
     return [
-      el('div', { cls:'card' }, el('h3', {}, 'Notas'), sobre),
       el('div', { cls:'card' }, el('h3', {}, 'Estado'), estado,
         el('div', { cls:'actual', style:'margin-top:8px' }, 'Lo maneja el CRM solo. Cambialo a mano solo si quedó mal.')),
       el('div', { cls:'card' }, el('h3', {}, 'Datos de contacto'), con.nodo,
