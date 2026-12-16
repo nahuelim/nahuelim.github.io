@@ -494,7 +494,7 @@
 
 <script>
 const VERSION = '64';
-const COMPILACION = '64.0';   // cambia con cada ajuste de la app (sin cambiar Code.gs): se ve en Ajustes                               // tiene que coincidir con VERSION en Code.gs
+const COMPILACION = '64.1';   // cambia con cada ajuste de la app (sin cambiar Code.gs): se ve en Ajustes                               // tiene que coincidir con VERSION en Code.gs
 const waUrl = (tel, texto) => 'https://wa.me/' + tel + (texto ? '?text=' + encodeURIComponent(texto) : '');   // abre la app de WhatsApp instalada
 const BLOQUEO_MIN = 60;                            // minutos en segundo plano antes de pedir Face ID de nuevo
 const LS = { url:'crm_url', key:'crm_key', cred:'crm_cred' };
@@ -2083,7 +2083,7 @@ async function abrir(id, seg, ya) {
       el('label', {}, 'Texto a enviar (lo podés editar)'), texto,
       el('div', { cls:'fila', style:'margin-top:10px' }, el('button', { cls:'btn pri', onclick: () => {
         if (/\{\w+\}/.test(texto.value)) return toast('Completá los campos entre llaves', true);
-        const p = accion('MENSAJE', situacion.value + '-' + (variante + 1), texto.value); mandarWa(r.wa, texto.value); return p;
+        const p = /^NOCONT/.test(situacion.value) ? accion('DESCARTAR', 'NO CONTESTA', texto.value) : accion('MENSAJE', situacion.value + '-' + (variante + 1), texto.value);   // el mensaje de cierre cierra (pausa 45 días), elegido a mano también mandarWa(r.wa, texto.value); return p;
       }}, r.wa ? 'Abrir WhatsApp con el mensaje' : 'Copiar y registrar'), bWaChico(r.wa))) : '';
 
     // ── Temperatura arriba de todo
