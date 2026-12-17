@@ -1890,7 +1890,10 @@ def extraer():
                                  + (f' (respondió {codigo}: probablemente bloqueó al generador)' if codigo else ' (¿sin internet o el portal bloqueó?)')
                                  + '. Abrila en el navegador, guardala con Cmd+S y pegá acá la ruta del archivo.'}), 400
     except Exception as e:
-        return jsonify({'error': str(e)}), 400
+        import traceback
+        traceback.print_exc()   # detalle completo en la ventana de Terminal del generador
+        tb = [f for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith('auto_ficha.py')][-1]
+        return jsonify({'error': f'{e} (en {tb.name}, línea {tb.lineno} de auto_ficha.py — pasale este mensaje a Claude)'}), 400
 
 
 @app.route('/generar', methods=['POST'])
