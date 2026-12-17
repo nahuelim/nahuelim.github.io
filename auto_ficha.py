@@ -1239,6 +1239,22 @@ def _frases(linea):
     return [f for f in re.split(r'(?<=[.!?])\s+(?=[¿¡A-ZÁÉÍÓÚÑ])', linea.strip()) if f]
 
 
+def separar_frases(texto: str, largo_min: int = 250) -> str:
+    """Líneas larguísimas (descripciones aplanadas en un solo párrafo, con viñetas '•' o ' * ') se separan
+    en frases y viñetas: se leen mejor y la limpieza trabaja frase por frase en vez de borrar el párrafo entero."""
+    def partir(l):
+        l = re.sub(r'\s*•\s*', '\n• ', l)
+        l = re.sub(r'\s+\*\s+', '\n* ', l)
+        # corta en fin de frase, salvo después de abreviaturas cortas ("Av.", "J. B.", "Dr.")
+        return re.sub(r'(?<=[.!?])\s+(?=[¿¡A-ZÁÉÍÓÚÑ"“])',
+                      lambda m: ' ' if re.search(r'(?:^|[\s(])(?:[A-ZÁÉÍÓÚÑ]|Av|Avda|Dr|Dra|Sr|Sra|Ing|Arq|Lic|Gral|Pte|Pje|Nro|N[º°]|Ej|aprox)\.$',
+                                                 l[:m.start()], re.I) else '\n', l)
+    lineas = texto.strip().split('\n')
+    aplanada = lambda l: len(l) > largo_min and (len(lineas) == 1 or len(re.findall(r'•|\s\*\s', l)) >= 3)
+    # ponytail: los párrafos normales (largos pero con saltos de línea y sin viñetas) quedan como están
+    return '\n'.join(partir(l) if aplanada(l) else l for l in lineas).strip()
+
+
 def limpiar_descripcion(texto, inmobiliaria=''):
     """Devuelve (texto_limpio, lo_que_se_sacó). Borra datos de inmobiliarias/agentes, disclaimers y CTAs.
     Bordes (principio/final): se borra con señal fuerte o débil. Medio: solo con señal fuerte.
@@ -1247,6 +1263,7 @@ def limpiar_descripcion(texto, inmobiliaria=''):
     palabra = (inmobiliaria or '').split()[:1]
     if palabra and len(palabra[0]) >= 5:   # "Pallarols", "ROILANDS", "TIZADO"; no "RED"
         marcas = re.compile(FUERTE.pattern + '|' + r'\b' + re.escape(palabra[0]) + r'\b', re.I | re.M)
+    texto = separar_frases(texto)
     lineas, sacado = texto.split('\n'), []
     for i, l in enumerate(lineas):                   # primera línea con texto: sacar "El equipo de X vende"
         if l.strip():
@@ -1267,6 +1284,8 @@ def limpiar_descripcion(texto, inmobiliaria=''):
         debil = True
         for i in idx:
             l = lineas[i]
+            if l is None:          # ya lo sacó la otra pasada
+                continue
             if BASURA.match(l):
                 lineas[i] = None
                 continue
@@ -1474,13 +1493,7 @@ def extraer_roomix(url_o_path: str) -> dict:
     # descripción: Roomix la aplana en un solo párrafo → se separa en frases y viñetas para que se lea
     # (y para que la limpieza trabaje frase por frase en lugar de borrar el párrafo entero)
     dm = re.search(r'\nDescripción\n(.*?)\n(?:Título original del aviso:|Hacé click para interactuar)', txt, re.S)
-    desc = (dm.group(1) if dm else ld.get('description', '')).strip()
-    desc = re.sub(r'\s*•\s*', '\n• ', desc)
-    # corta en fin de frase, salvo después de abreviaturas cortas ("Av.", "J. B.", "Dr.")
-    desc = re.sub(r'(?<=[.!?])\s+(?=[¿¡A-ZÁÉÍÓÚÑ"“])',
-                  lambda m: ' ' if re.search(r'(?:^|[\s(])(?:[A-ZÁÉÍÓÚÑ]|Av|Avda|Dr|Dra|Sr|Sra|Ing|Arq|Lic|Gral|Pte|Pje|Nro|N[º°]|Ej|aprox)\.$',
-                                             desc[:m.start()]) else '\n', desc)
-    datos['descripcion'] = desc.strip()
+    datos['descripcion'] = separar_frases((dm.group(1) if dm else ld.get('description', '')).strip(), largo_min=0)
     # fotos: solo las de esta propiedad (la página también muestra similares), en tamaño completo
     imgs = ld.get('image') or []
     base = re.match(r'(https://cdn\.roomix\.ai/\d+/\d+/\d+/)', imgs[0]) if imgs else None
