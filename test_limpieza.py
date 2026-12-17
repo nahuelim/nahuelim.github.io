@@ -19,4 +19,10 @@ for fuera in ('CPI', 'Contacto', 'coordinar una visita', 'Lendar', 'contractual'
     assert fuera not in limpio, fuera
 assert any('Contacto: Juan Perez' in s for s in sacado)
 assert normalizar_texto('&#x1d400;&#x1d414;&#x1d411;&#x1d400; 80 m² 7º') == 'AURA 80 m² 7º'
+# descripción aplanada en una sola línea con viñetas ' * ' (ZonaProp, aviso real): no se borra entera ni explota
+plana = ('EXCELENTE 3 AMBIENTES AL FRENTE CON BALCÓN * SÚPERLUMINOSO * 2 dormis con placares * '
+         'SOBRE AV. RIVADAVIA Y BARADERO * Expensas $ 120mil.- * Las medidas son aproximadas * Consultas: PANORAMA 0.- ' + 'x' * 100)
+limpio, sacado = limpiar_descripcion(plana, 'Panorama')
+assert 'SÚPERLUMINOSO' in limpio and 'SOBRE AV. RIVADAVIA Y BARADERO' in limpio and 'Expensas' in limpio
+assert not any('PANORAMA' in l for l in limpio.split('\n')) and any('aproximadas' in s for s in sacado)
 print('OK')
