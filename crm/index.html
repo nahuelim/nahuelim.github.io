@@ -493,8 +493,8 @@
 <div id="cargando">Cargando</div>
 
 <script>
-const VERSION = '66';
-const COMPILACION = '66';   // cambia con cada ajuste de la app (sin cambiar Code.gs): se ve en Ajustes                               // tiene que coincidir con VERSION en Code.gs
+const VERSION = '67';
+const COMPILACION = '67';   // cambia con cada ajuste de la app (sin cambiar Code.gs): se ve en Ajustes                               // tiene que coincidir con VERSION en Code.gs
 const waUrl = (tel, texto) => 'https://wa.me/' + tel + (texto ? '?text=' + encodeURIComponent(texto) : '');   // abre la app de WhatsApp instalada
 const BLOQUEO_MIN = 60;                            // minutos en segundo plano antes de pedir Face ID de nuevo
 const LS = { url:'crm_url', key:'crm_key', cred:'crm_cred' };
@@ -814,7 +814,7 @@ const ordenar = xs => xs.slice().sort((a, b) =>
 // ponytail: WhatsApp no tiene un enlace público para iniciar la llamada directo; si lo saca, va acá.
 const bWhatsApp = x => x.wa ? el('button', { cls:'btn sec', icon:'wa', 'data-cel':'1', onclick: () => abrirExterno(waUrl(x.wa, ((x.opciones || [])[0] || {}).texto)) }, 'WhatsApp') : '';   // si trae mensaje sugerido (ej. NOAT), lo abre escrito
 // Botones de Hoy: la tarjeta se va al instante y lo que hiciste se guarda por detrás. Si falla, avisa y Hoy la vuelve a mostrar.
-// Hoy se vuelve a pedir una sola vez, 4 segundos después del último toque (si tocás varias seguidas, no recarga entre medio).
+// Hoy se vuelve a pedir una sola vez, 15 segundos después de que se guardó lo último que tocaste (si tocás varias seguidas, no recarga entre medio).
 let recargaHoy;
 function sacarDeHoy(card, id) {
   card.remove();
@@ -837,13 +837,14 @@ function sinTocados(r, desde) {
   Object.keys(o).forEach(k => { if (Array.isArray(o[k])) o[k] = o[k].filter(x => !x || x.id === undefined || !fuera.has(String(x.id))); });
   return o;
 }
-function recargarHoy() {
+function recargarHoy(ms = 15000) {
   clearTimeout(recargaHoy);
-  recargaHoy = setTimeout(() => { if (!document.getElementById('tHoy').classList.contains('on')) return; if (abiertoEnLista()) return recargarHoy(); verHoy(); }, 4000);
+  recargaHoy = setTimeout(() => { if (!document.getElementById('tHoy').classList.contains('on')) return; if (abiertoEnLista()) return recargarHoy(); verHoy(); }, ms);
 }
 function guardarPorDetras(pedido, msj) {
   toast(msj);
-  pedido.then(recargarHoy).catch(recargarHoy);
+  clearTimeout(recargaHoy);   // cada toque frena la recarga pendiente; la espera arranca cuando el servidor responde
+  pedido.then(() => recargarHoy(), () => recargarHoy(4000));   // si falló, la tarjeta vuelve rápido
 }
 // Leads: sin orden de canales. Llamar y WhatsApp solo abren el chat; vos marcás: Hablamos (abre "¿Qué se habló?") o No contestó + por dónde.
 // WhatsApp cuenta como mensaje de la cadencia (el próximo usa el siguiente texto); Instagram solo como intento.
@@ -960,7 +961,7 @@ function filaPC(x, o) {
   const vende = x.vende ?? (!!x.vendedor || !!x.etapa), compraX = x.compra ?? compra(x), soloVende = vende && !compraX;
   const row = el('div', { cls:'t pl' + (o.cart ? ' cart' : '') + (urgente(x) ? ' urge' : '') + (soloVende ? ' VEND' : '') });
   // Guarda por detrás; si falla, deshace lo que cambió en pantalla
-  const guardar = (fn, deshacer) => enCola(x.id, fn).catch(() => { deshacer(); row.classList.remove('hecho'); if (o.enHoy && !row.isConnected) recargarHoy(); });
+  const guardar = (fn, deshacer) => enCola(x.id, fn).catch(() => { deshacer(); row.classList.remove('hecho'); if (o.enHoy && !row.isConnected) recargarHoy(4000); });
   // Hoy: lo que resolviste se va de la lista (si falla el guardado, Hoy lo vuelve a traer). Con Próximo paso abierto, espera a que lo cierres.
   let falta = false;
   const hecho = espera => { if (!o.enHoy) return; tocado(x.id); if (espera) { falta = true; return row.classList.add('hecho'); } falta = false; row.remove(); };
