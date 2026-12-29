@@ -7,8 +7,8 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <title>CRM Nahuel</title>
-<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png?v=72">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">   <!-- con esta, iOS informa el alto de la zona de la hora y .tope-ios la tapa -->
@@ -551,14 +551,18 @@
     .pulso button { min-height:0; padding:12px 8px; } .pulso br { display:none; }
     .po { border:1px solid var(--linea); }
     /* Planilla: columnas que se estiran con la pantalla, filas separadas por una línea fina */
-    #lista .pl { grid-template-columns:minmax(0, 1.5fr) minmax(112px, .6fr) minmax(124px, .6fr) minmax(0, 1.8fr) minmax(0, 1.6fr) 172px; column-gap:20px; box-shadow:none; }
-    #lista .pl.cart { grid-template-columns:minmax(0, 1.5fr) minmax(112px, .6fr) minmax(124px, .6fr) minmax(0, 1.8fr) minmax(0, 1.6fr) 48px; }
+    #lista .pl { grid-template-columns:minmax(0, 1.5fr) minmax(146px, .6fr) minmax(124px, .6fr) minmax(0, 1.8fr) minmax(0, 1.6fr) 172px; column-gap:20px; box-shadow:none; }
+    #lista .pl.cart { grid-template-columns:minmax(0, 1.5fr) minmax(146px, .6fr) minmax(124px, .6fr) minmax(0, 1.8fr) minmax(0, 1.6fr) 48px; }
     #lista .t.pl { border:0; border-top:1px solid var(--linea); border-radius:0; padding:12px 16px 12px 12px; }
     #lista .t.pl:not(:has(+ .t.pl)) { border-radius:0; border-bottom:1px solid var(--linea); }
     #lista .pl.cab + .t.pl, #lista .pl.cab + .t.pl:not(:has(+ .t.pl)) { border-radius:0; }
     #lista .pl.cab { font-size:12px; font-weight:600; padding:4px 16px 6px 12px; }
     .pl .c-quien { position:relative; padding-left:23px; } .pl .c-quien .sel { position:absolute; left:0; top:4px; margin:0; } .pl .c-quien > small { margin-left:0; } .pl .c-quien .nom { font-size:14px; white-space:normal; }
     .pl select { margin-left:-6px; } .pl .tenue { padding-left:0; }
+    /* Lo que no es una fila de la planilla (tareas, visitas, saludos): botones del tamaño del texto, no de toda la pantalla */
+    #lista .t:not(.pl) .acc { justify-content:flex-end; } #lista .t:not(.pl) .acc .btn:not(.ico) { flex:0 0 auto; min-height:38px; padding:0 16px; }
+    #lista .t.tarea { display:flex; align-items:center; gap:16px; margin:0; padding:12px 16px 12px 35px; border:0; border-top:1px solid var(--linea); border-radius:0; box-shadow:none; }
+    #lista .t.tarea .f1 { order:0; } #lista .t.tarea .f1 .dias { display:none; } #lista .t.tarea .nom { font-size:14px; } #lista .t.tarea .dato { flex:1; margin:0; } #lista .t.tarea.urge .dato { color:var(--alerta); } #lista .t.tarea .acc { margin:0; }
     .pl .acc { flex-wrap:nowrap; gap:2px; } .pl .acc .btn:not(.ico) { padding:0 10px; }
     .pl:not(:hover):not(.abierta) .acc .btn.pri:not(:focus-visible) { background:none; border-color:transparent; color:var(--azul); }
     .pl:not(:hover):not(.abierta) .acc .btn.pri.cerrar { background:none; color:var(--alerta); }
@@ -587,8 +591,8 @@
 <div id="cargando">Cargando</div>
 
 <script>
-const VERSION = '71';
-const COMPILACION = '71';   // cambia con cada ajuste de la app (sin cambiar Code.gs): se ve en Ajustes                               // tiene que coincidir con VERSION en Code.gs
+const VERSION = '72';
+const COMPILACION = '72';   // cambia con cada ajuste de la app (sin cambiar Code.gs): se ve en Ajustes                               // tiene que coincidir con VERSION en Code.gs
 const waUrl = (tel, texto) => 'https://wa.me/' + tel + (texto ? '?text=' + encodeURIComponent(texto) : '');   // abre la app de WhatsApp instalada
 const BLOQUEO_MIN = 60;                            // minutos en segundo plano antes de pedir Face ID de nuevo
 const LS = { url:'crm_url', key:'crm_key', cred:'crm_cred' };
@@ -1386,7 +1390,7 @@ function pintarHoy(r, viejo) {
   const ETQ_V = { CAPTAR:'Captar', PRELISTING:'Prelisting', ACM:'ACM', 'NO CAPTADA':'No captada', 'CON OTRA INMO':'Con otra inmo', 'EN VENTA':'En venta' };
 
   // Hoy es una lista de tareas: lo que vence hoy o está atrasado, en un solo lugar. El estado de cada negocio está en Cartera.
-  // ¿Te respondieron? (vuelve a las 2 horas; de las 18 en adelante, al día siguiente)
+  // ¿Te respondieron? (vuelve a las 2 horas, a más tardar a las 19; de las 19 en adelante, al día siguiente)
   const marcar = (x, tipo, msj, luego) => async e => {
     const card = e.currentTarget.closest('.t');
     if (!luego) { sacarDeHoy(card, x.id); return guardarPorDetras(api('api_accion', x.id, tipo), msj); }
@@ -1408,7 +1412,7 @@ function pintarHoy(r, viejo) {
       botones: [boton, esEscritorio() ? '' : el('button', { cls:'btn ico', icon:'ok', title:'Lo hice', 'aria-label':'Lo hice', onclick: () => abrir(x.id, 'contacto') })] });
   };
   // Tarea sin persona (anotada con el atajo): "Hecho" la saca
-  const pintarTarea = x => el('div', { cls:'t' + (x.atrasado > 0 ? ' urge' : '') },
+  const pintarTarea = x => el('div', { cls:'t tarea' + (x.atrasado > 0 ? ' urge' : '') },
     el('div', { cls:'f1' }, el('span', { cls:'nom' }, x.texto), el('span', { cls:'dias' + (x.atrasado > 0 ? ' rojo' : '') }, x.hora || (x.atrasado > 0 ? 'atrasado' : 'hoy'))),
     el('div', { cls:'dato' }, 'Hacer' + (x.atrasado > 0 ? ' · atrasado ' + x.atrasado + (x.atrasado === 1 ? ' día' : ' días') : '')),
     el('div', { cls:'acc' }, el('button', { cls:'btn pri', onclick: e => { const t = e.currentTarget.closest('.t'); t.remove();
