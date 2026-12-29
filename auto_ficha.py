@@ -323,6 +323,7 @@ HTML = r"""<!DOCTYPE html>
     <div class="section-title">Origen</div>
     <div class="portal-pills">
       <div class="pill active" onclick="setPortal('auto')">Desde un link</div>
+      <div class="pill" onclick="setPortal('tanda')">Varios links</div>
       <div class="pill" onclick="setPortal('manual')">Manual</div>
     </div>
 
@@ -337,7 +338,19 @@ HTML = r"""<!DOCTYPE html>
       </div>
       <p class="field-hint" id="url-hint">Pegá el link de ZonaProp, MercadoLibre, Argenprop, Century 21, Propio o Roomix: el portal se detecta solo. Si el portal bloquea, guardá la página con Cmd+S y pegá el path del archivo.</p>
     </div>
+
+    <div id="tanda-section" style="display:none">
+      <label for="t-links">Links de los avisos (uno por renglón)</label>
+      <textarea id="t-links" style="min-height:120px;font-size:13px" placeholder="https://www.zonaprop.com.ar/propiedades/...&#10;https://www.argenprop.com/..."></textarea>
+      <div style="margin-top:14px"><label for="t-cli">Clientes (opcional)</label><div id="t-clientes"></div></div>
+      <button class="btn btn-primary" id="t-leer" style="margin-top:14px" onclick="leerTanda()">Leer los links</button>
+      <div id="t-status" class="status" role="status"></div>
+      <div id="t-lista"></div>
+      <button class="btn btn-orange" id="t-generar" style="width:100%;display:none;margin-top:14px" onclick="generarTanda()"></button>
+      <div id="t-mensajes"></div>
+    </div>
   </div>
+  <datalist id="lista-clientes"></datalist>
 
   <!-- PASO 2: Formulario de datos -->
   <div class="card" id="form-card" style="display:none">
@@ -488,6 +501,8 @@ HTML = r"""<!DOCTYPE html>
     </div>
 
     <hr class="sep">
+    <label for="f-cli">Clientes (opcional)</label>
+    <div id="f-clientes" style="margin-bottom:16px"></div>
 
     <button class="btn btn-orange" style="width:100%" onclick="generarFicha()">
       <span id="btn-generar-txt">✦ Generar y publicar ficha</span>
@@ -506,6 +521,7 @@ HTML = r"""<!DOCTYPE html>
         <a id="result-open" href="#" target="_blank" class="btn btn-sm" style="background:var(--crema);color:var(--tinta);text-decoration:none">Abrir ficha →</a>
       </div>
     </div>
+    <div id="f-mensajes"></div>
   </div>
 </main>
 
@@ -519,9 +535,12 @@ function setPortal(p) {
   event.target.classList.add('active');
 
   const urlSection = document.getElementById('url-section');
-  const hint = document.getElementById('url-hint');
+  document.getElementById('tanda-section').style.display = p === 'tanda' ? 'block' : 'none';
 
-  if (p === 'manual') {
+  if (p === 'tanda') {
+    urlSection.style.display = 'none';
+    document.getElementById('form-card').style.display = 'none';
+  } else if (p === 'manual') {
     urlSection.style.display = 'none';
     mostrarFormulario({});
   } else {
@@ -717,6 +736,7 @@ async function generarFicha(modo = 'auto') {
     inmobiliaria: window.scrapedInmo || '',
     whatsapp_publicador: window.scrapedWa || '',
     fotos: fotos,
+    clientes: cliFicha.nombres(),
     mapa_modo: modo,
   };
 
@@ -756,6 +776,8 @@ async function generarFicha(modo = 'auto') {
     document.getElementById('result-open').href = data.url;
     document.getElementById('result-share').style.display = navigator.share ? 'inline-flex' : 'none';
     box.scrollIntoView({ behavior: 'smooth' });
+    pintarMensajes(document.getElementById('f-mensajes'), cliFicha.nombres().map(n => [n, [{ ...payload, link: data.url }]]));
+    if (!data.sheet_ok) showStatus('⚠ La ficha se generó, pero no pude anotarla en la planilla: agregala a mano.', 'error');
     if (!data.push_error) esperarOnline(data.archivo);
   } catch(e) {
     showStatus('Error al generar la ficha: ' + e.message + '. Mirá la ventana de Terminal del generador (¿se cerró el servidor?).', 'error');
@@ -818,6 +840,8 @@ function resetTodo() {
   document.querySelectorAll('.pill').forEach(el => el.classList.remove('active'));
   document.querySelector('.pill').classList.add('active');
   document.getElementById('url-section').style.display = 'block';
+  document.getElementById('tanda-section').style.display = 'none';
+  cliFicha.vaciar(); document.getElementById('f-mensajes').replaceChildren();
   document.getElementById('url-hint').textContent = 'Pegá el link de ZonaProp, MercadoLibre, Argenprop, Century 21, Propio o Roomix: el portal se detecta solo. Si el portal bloquea, guardá la página con Cmd+S y pegá el path del archivo.';
 
   // Limpiar URL
@@ -849,6 +873,156 @@ function resetTodo() {
   document.getElementById('f-orientacion').selectedIndex = 0;
 
   window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ─── CLIENTES (salen del CRM: el nombre tiene que ser el mismo para que lo marque como enviado) ───
+const h = (tag, at = {}, ...hijos) => {
+  const e = document.createElement(tag);
+  Object.entries(at).forEach(([k, v]) => k.startsWith('on') ? e.addEventListener(k.slice(2), v) : k === 'style' ? e.style.cssText = v : k in e && k !== 'list' ? e[k] = v : e.setAttribute(k, v));
+  e.append(...hijos.filter(x => x !== null && x !== '')); return e;
+};
+const post = async (ruta, datos) => (await fetch(ruta, { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify(datos) })).json();
+let CRM = null;   // null = todavía no cargó o falló
+const cargarClientes = fetch('/clientes').then(r => r.json()).then(xs => {
+  if (!Array.isArray(xs)) return;
+  CRM = new Map(xs.map(x => [slugify(x.nombre), x]));
+  document.getElementById('lista-clientes').replaceChildren(...xs.map(x => h('option', { value: x.nombre })));
+}).catch(() => {});
+
+function selectorClientes(cajaId, inputId, alCambiar = () => {}) {
+  let xs = [];
+  const chips = h('div', { style:'display:flex;flex-wrap:wrap;gap:6px' }), aviso = h('p', { className:'field-hint', role:'status', style:'color:var(--red)' });
+  const inp = h('input', { type:'text', id: inputId, list:'lista-clientes', autocomplete:'off', placeholder:'Escribí y elegí de tu CRM. Podés poner varios.', style:'margin-top:6px' });
+  const pintar = () => {
+    chips.replaceChildren(...xs.map(n => h('button', { type:'button', className:'btn btn-outline btn-sm', title:'Quitar', 'aria-label':'Quitar a ' + n, onclick: () => { xs = xs.filter(y => y !== n); pintar(); } }, n + ' ×')));
+    const fuera = CRM ? xs.filter(n => !CRM.has(slugify(n))) : [], rep = CRM ? xs.filter(n => (CRM.get(slugify(n)) || {}).rep > 1) : [];
+    aviso.textContent = [CRM ? '' : xs.length ? 'No pude leer tu CRM: escribí el nombre igual que ahí.' : '', fuera.length ? 'No está en el CRM: ' + fuera.join(', ') + '. No lo va a marcar como enviado hasta que lo crees con ese nombre.' : '',
+      rep.length ? 'Hay más de una persona con este nombre en el CRM: ' + rep.join(', ') + '. Se marca en todas.' : ''].filter(Boolean).join(' ');
+    alCambiar();
+  };
+  const sumar = t => { t.split(',').map(x => x.trim()).filter(Boolean).forEach(x => { const n = CRM && CRM.has(slugify(x)) ? CRM.get(slugify(x)).nombre : x; if (!xs.some(y => slugify(y) === slugify(n))) xs.push(n); }); inp.value = ''; pintar(); };
+  inp.addEventListener('input', e => { if (CRM && !(e.inputType || '').match(/^(insertText|delete)/) && CRM.has(slugify(inp.value))) sumar(inp.value); });   // eligió de la lista
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); sumar(inp.value); } });
+  inp.addEventListener('change', () => sumar(inp.value));
+  document.getElementById(cajaId).append(chips, inp, aviso);
+  cargarClientes.then(() => xs.length && pintar());
+  return { nombres: () => { if (inp.value.trim()) sumar(inp.value); return [...xs]; }, lista: () => xs, vaciar: () => { xs = []; inp.value = ''; pintar(); } };
+}
+const cliFicha = selectorClientes('f-clientes', 'f-cli');
+const cliTanda = selectorClientes('t-clientes', 't-cli', () => pintarTanda());
+
+// Un mensaje por cliente, con el nombre de pila en cada link. grupos: [[cliente, [propiedades]]]
+const pila = n => n.trim().split(/\s+/)[0];
+function mensaje(cliente, props) {
+  const linea = x => [x.tipo + (x.ambientes ? ' ' + x.ambientes + ' amb' : ''), [x.direccion, x.barrio].filter(Boolean).join(', '), x.precio].filter(Boolean).join(' · ');
+  return 'Hola ' + pila(cliente) + '! ' + (props.length > 1 ? 'Te paso estas opciones:' : 'Te paso esta opción:') + '\n\n' + props.map(x => linea(x) + '\n' + x.link + '?para=' + encodeURIComponent(pila(cliente))).join('\n\n');
+}
+function pintarMensajes(caja, grupos) {
+  caja.replaceChildren(...grupos.filter(g => g[1].length).map(([n, props]) => {
+    const t = h('textarea', { style:'min-height:110px;font-size:13px', 'aria-label':'Mensaje para ' + n }); t.value = mensaje(n, props);
+    const b = h('button', { type:'button', className:'btn btn-primary btn-sm', onclick: () => navigator.clipboard.writeText(t.value).then(() => { b.textContent = '✓ Copiado'; setTimeout(() => b.textContent = 'Copiar mensaje', 2000); }) }, 'Copiar mensaje');
+    return h('div', { style:'margin-top:14px;border-top:1px solid var(--linea);padding-top:12px' }, h('div', { style:'display:flex;justify-content:space-between;align-items:center;margin-bottom:6px' }, h('strong', {}, n + ' (' + props.length + ')'), b), t);
+  }));
+}
+
+// ─── TANDA DE LINKS ───
+// estado de cada una: leyendo · listo · error · mapa (falta confirmar) · generando · hecha
+let tanda = [], corriendo = false;
+const tStatus = (m, t) => { const e = document.getElementById('t-status'); e.textContent = m; e.className = 'status ' + t; e.style.display = m ? 'block' : 'none'; };
+const para = x => cliTanda.lista().filter(n => !x.sin.has(n));
+
+async function leerTanda() {
+  if (corriendo) return;
+  const urls = [...new Set(document.getElementById('t-links').value.split('\n').map(l => l.trim()).filter(Boolean))];
+  if (!urls.length) return tStatus('Pegá al menos un link.', 'error');
+  if (tanda.some(x => x.estado !== 'hecha' && x.d) && !confirm('¿Leer de nuevo? Se pierden los cambios que hiciste en la lista.')) return;
+  cliTanda.nombres(); corriendo = true;
+  tanda = urls.map(url => ({ url, estado:'leyendo', sin: new Set() })); document.getElementById('t-mensajes').replaceChildren(); pintarTanda();
+  let ya = {}, sinPlanilla = false;
+  try { ya = await post('/existentes', { urls }); if (ya.error) throw 0; } catch (e) { ya = {}; sinPlanilla = true; }
+  for (const [i, x] of tanda.entries()) {
+    tStatus('Leyendo ' + (i + 1) + ' de ' + tanda.length + '…', 'info');
+    if (ya[x.url]) { x.ya = ya[x.url]; x.d = ya[x.url]; x.estado = 'listo'; } else await leerUna(x);
+    pintarTanda();
+  }
+  corriendo = false; pintarTanda();
+  const mal = tanda.filter(x => x.estado === 'error').length;
+  tStatus((mal ? mal + (mal === 1 ? ' link no se pudo leer' : ' links no se pudieron leer') + '; el resto está listo. ' : '✓ Listo. ') + 'Revisá la lista antes de generar.' + (sinPlanilla ? ' No pude leer la planilla: no sé si alguna ya tenía ficha.' : ''), mal || sinPlanilla ? 'error' : 'success');
+}
+async function leerUna(x) {
+  x.estado = 'leyendo'; x.ya = null; x.msg = '';
+  try { const d = await post('/extraer', { url: x.url, portal:'auto' }); if (d.error) { x.estado = 'error'; x.msg = d.error; } else { x.d = d; x.estado = 'listo'; } }
+  catch (e) { x.estado = 'error'; x.msg = 'No hay conexión con el generador.'; }
+}
+const falta = x => x.ya ? '' : !x.d ? 'los datos' : [!String(x.d.direccion || '').trim() && 'dirección', !String(x.d.barrio || '').trim() && 'barrio', !(x.d.fotos || []).length && x.d.portal !== 'c21' && 'fotos'].filter(Boolean).join(' y ');
+
+function tarjetaTanda(x) {
+  const d = x.d || {}, fija = x.ya || ['hecha', 'generando'].includes(x.estado);
+  const campo = (k, t, ancho) => h('label', { style:'flex:1 1 ' + ancho + 'px;margin:0' }, t, h('input', { type:'text', value: d[k] || '', disabled: !!fija, onchange: e => { const antes = falta(x); d[k] = e.target.value.trim(); const m = x.estado === 'mapa'; if (m) { x.estado = 'listo'; x.modo = 'auto'; } if (m || antes !== falta(x)) pintarTanda(); } }));
+  const boton = (t, f, cls = 'btn-outline') => h('button', { type:'button', className:'btn btn-sm ' + cls, onclick: f }, t);
+  const nota = { leyendo:'Leyendo…', generando:'Generando…', hecha:'✓ Hecha', error: x.msg || '', mapa:'¿La ubicación es correcta? ' + ((x.mapa || {}).aviso || ''), listo: falta(x) ? 'Falta ' + falta(x) : x.msg || '' }[x.estado];
+  const foto = (d.fotos || [])[0];
+  return h('div', { style:'border:1px solid var(--linea);border-radius:10px;padding:12px;margin-top:12px;background:#fff' },
+    h('div', { style:'display:flex;gap:12px' },
+      foto ? h('img', { src: foto, alt:'', referrerPolicy:'no-referrer', style:'width:88px;height:88px;object-fit:cover;border-radius:8px;flex:none' }) : '',
+      h('div', { style:'flex:1;min-width:0' },
+        x.d ? h('div', { style:'display:flex;flex-wrap:wrap;gap:8px' }, campo('direccion', 'Dirección', 180), campo('barrio', 'Barrio', 120), campo('precio', 'Precio', 140), campo('ambientes', 'Amb.', 50)) : '',
+        h('a', { href: x.url.startsWith('http') ? x.url : '#', target:'_blank', rel:'noopener', style:'display:block;margin-top:6px;font-size:12px;color:var(--tinta-suave);overflow:hidden;text-overflow:ellipsis;white-space:nowrap' }, x.url))),
+    x.ya ? h('p', { className:'field-hint' }, 'Ya tiene ficha, del ' + x.ya.fecha + (x.ya.clientes ? ', para ' + x.ya.clientes : '') + '. Se usa esa; fijate que el precio siga igual.') : '',
+    nota ? h('p', { className:'field-hint', style: x.estado === 'error' || x.estado === 'mapa' || (x.estado === 'listo' && nota) ? 'color:var(--red)' : '' }, nota) : '',
+    x.estado === 'mapa' ? h('iframe', { src:'https://maps.google.com/maps?q=' + Number(x.mapa.lat) + ',' + Number(x.mapa.lng) + '&z=17&output=embed', title:'Mapa', style:'width:100%;height:200px;border:0;border-radius:8px;margin-top:8px' }) : '',
+    x.d && !x.ya ? h('details', { open: !!x.abierta, ontoggle: e => x.abierta = e.target.open, style:'margin-top:8px;font-size:13px' }, h('summary', { style:'cursor:pointer' }, 'Descripción'),
+      h('textarea', { value: d.descripcion || '', disabled: !!fija, style:'min-height:140px;font-size:13px;margin-top:6px', onchange: e => d.descripcion = e.target.value })) : '',
+    x.d && cliTanda.lista().length ? h('div', { style:'display:flex;flex-wrap:wrap;gap:12px;margin-top:10px' }, ...cliTanda.lista().map(n => h('label', { style:'display:flex;gap:6px;align-items:center;margin:0;font-size:13px;text-transform:none;letter-spacing:0' },
+      h('input', { type:'checkbox', checked: !x.sin.has(n), disabled: ['hecha', 'generando'].includes(x.estado), style:'width:auto', onchange: e => { e.target.checked ? x.sin.delete(n) : x.sin.add(n); } }), n))) : '',
+    h('div', { style:'display:flex;flex-wrap:wrap;gap:8px;margin-top:10px' },
+      x.estado === 'mapa' ? boton('Sí, es ahí', () => decidir(x, 'forzar'), 'btn-primary') : '', x.estado === 'mapa' ? boton('Sin mapa', () => decidir(x, 'sin')) : '',
+      x.estado === 'error' && !corriendo ? boton('Reintentar', async () => { await leerUna(x); pintarTanda(); }) : '',
+      x.ya && x.estado === 'listo' && !corriendo ? boton('Hacer una nueva', async () => { x.d = null; const p = leerUna(x); pintarTanda(); await p; pintarTanda(); }) : '',
+      !['hecha', 'generando'].includes(x.estado) && !corriendo ? boton('Quitar', () => { tanda = tanda.filter(y => y !== x); pintarTanda(); }) : ''));
+}
+function pintarTanda() {
+  document.getElementById('t-lista').replaceChildren(...tanda.map(tarjetaTanda));
+  const n = tanda.filter(x => x.estado === 'listo' && !falta(x)).length, b = document.getElementById('t-generar');
+  b.style.display = n || corriendo ? 'block' : 'none'; b.disabled = corriendo; document.getElementById('t-leer').disabled = corriendo;
+  b.textContent = corriendo ? 'Trabajando…' : n === 1 ? 'Generar y publicar 1' : 'Generar y publicar las ' + n;
+}
+function decidir(x, modo) { x.modo = modo; x.estado = 'listo'; pintarTanda(); generarTanda(); }
+
+async function generarTanda() {
+  if (corriendo) return;   // si está corriendo, el ciclo de abajo la toma sola
+  cliTanda.nombres(); corriendo = true;
+  document.getElementById('t-status').scrollIntoView({ behavior:'smooth', block:'center' });
+  const nuevas = []; let x, algo = false;
+  while ((x = tanda.find(y => y.estado === 'listo' && !falta(y) && !y.fallo))) {
+    x.estado = 'generando'; x.msg = ''; pintarTanda();
+    tStatus('Generando ' + (x.d.direccion || '') + '…', 'info');
+    try {
+      const r = x.ya ? await post('/sumar', { link: x.ya.link, clientes: para(x) })
+        : await post('/generar', { ...x.d, url_original: x.url, clientes: para(x), mapa_modo: x.modo || 'auto', tanda: true });
+      if (r.confirmar_mapa) { x.mapa = r.confirmar_mapa; x.estado = 'mapa'; }
+      else if (r.error) { x.estado = 'listo'; x.fallo = true; x.msg = r.error; }
+      else { x.estado = 'hecha'; x.link = r.url; x.sinPlanilla = !r.sheet_ok; algo = true; if (!x.ya) nuevas.push(r.archivo); }
+    } catch (e) { x.estado = 'listo'; x.fallo = true; x.msg = 'Se cortó la conexión con el generador.'; }
+    pintarTanda();
+  }
+  let pub = {};
+  if (algo) { tStatus('Subiendo todo junto…', 'info'); try { pub = await post('/publicar', { nuevas }); if (pub.error) pub.push_error = pub.error; } catch (e) { pub = { push_error:'se cortó la conexión con el generador' }; } }
+  tanda.forEach(y => delete y.fallo); corriendo = false; pintarTanda();
+  const hechas = tanda.filter(y => y.estado === 'hecha'), quedan = tanda.length - hechas.length, sinP = hechas.filter(y => y.sinPlanilla);
+  pintarMensajes(document.getElementById('t-mensajes'), cliTanda.lista().map(n => [n, hechas.filter(y => !y.sin.has(n)).map(y => ({ ...y.d, link: y.link }))]));
+  if (!cliTanda.lista().length) document.getElementById('t-mensajes').replaceChildren(...hechas.map(y => h('a', { href: y.link, target:'_blank', rel:'noopener', style:'display:block;margin-top:8px;font-size:13px;word-break:break-all' }, y.link)));
+  const resto = (quedan ? (quedan === 1 ? ' Queda 1' : ' Quedan ' + quedan) + ' sin generar: fijate en la lista.' : '') + (sinP.length ? ' No pude anotar en la planilla: ' + sinP.map(y => y.d.direccion).join(', ') + '.' : '');
+  if (pub.push_error) return tStatus('✗ Se generaron en tu Mac pero NO se subieron (los links no van a andar): ' + pub.push_error, 'error');
+  if (!hechas.length) return tStatus('No se generó ninguna.' + resto, 'error');
+  if (!pub.vigilar) return tStatus('✓ Listas para mandar.' + resto, resto ? 'error' : 'success');
+  tStatus('Publicando… todavía no las mandes (30 segundos a 2 minutos).' + resto, 'info');
+  clearInterval(esperaTimer);
+  esperaTimer = setInterval(async () => {
+    const e = await fetch('/estado/' + encodeURIComponent(pub.vigilar)).then(r => r.json()).catch(() => ({}));
+    if (e.estado === 'online') { clearInterval(esperaTimer); tStatus('✓ Ya están online: listas para mandar.' + resto, 'success'); }
+    else if (e.estado === 'demorado') { clearInterval(esperaTimer); tStatus('⚠ Tarda más de lo normal: abrí una antes de mandarlas.' + resto, 'error'); }
+  }, 5000);
 }
 </script>
 </body>
@@ -1743,31 +1917,77 @@ SHEETS_SCOPES = [
     'https://www.googleapis.com/auth/drive',
 ]
 
+def abrir_hoja(*nombres):
+    """Primera solapa que exista de la planilla del CRM (acepta nombres viejos)."""
+    import gspread
+    from google.oauth2.service_account import Credentials
+    creds = Credentials.from_service_account_file(str(CREDS_PATH), scopes=SHEETS_SCOPES)
+    sh = gspread.authorize(creds).open_by_key(SHEET_ID)
+    for n in nombres:
+        try:
+            return sh.worksheet(n)
+        except gspread.exceptions.WorksheetNotFound:
+            continue
+    raise RuntimeError(f'No encontré la solapa {nombres[0]} en la planilla')
+
+
+def nombre_base(n: str) -> str:
+    """Solo el nombre, sin "- Compra ...". Igual que nombreBase_ del CRM: así matchea la columna CLIENTE."""
+    n = re.sub(r'\s+-\s*$', '', str(n or '').split(' - ')[0]).strip()
+    n = re.sub(r'^compra\s+', '', n, flags=re.I)
+    m = re.search(r'\s(compra|vende)\s|\s(ph|dto|depto|departamento|casa)\b|\s\d+(/\d+)?\s?amb', n, re.I)
+    return (n[:m.start()] if m and m.start() > 0 else n).strip()
+
+
+def unir_clientes(*listas) -> str:
+    """"Ana Paz, Luis Gil": sin repetidos (ignora mayúsculas y acentos). La coma separa clientes en el CRM."""
+    out = {}
+    for n in (x for l in listas for x in l):
+        n = ' '.join(str(n).replace(',', ' ').split())
+        if n:
+            out.setdefault(slugify(n), n)
+    return ', '.join(out.values())
+
+
+def clave_url(u: str) -> str:
+    """Para reconocer el mismo aviso aunque el link traiga ?n_src=... (solo en los portales donde el aviso va en la ruta)."""
+    u = str(u or '').strip()
+    if not u.startswith('http'):
+        return ''
+    x = urlparse(u)
+    host = x.netloc.lower().removeprefix('www.')
+    q = '' if re.search(r'zonaprop|mercadolibre|argenprop', host) else x.query
+    return host + x.path.rstrip('/') + ('?' + q if q else '')
+
+
+# "Selección para Ana": el nombre viaja en el link (?para=Ana) y nunca se guarda en la ficha, que es pública.
+PARA_JS = """<script id="para-cliente">
+(function(){const n=(new URLSearchParams(location.search).get('para')||'').trim();
+if(n.length>30||!/^\\p{L}[\\p{L} .'’-]*$/u.test(n))return;
+const d=document.createElement('div');d.textContent='Selección para '+n;
+d.style.cssText='background:var(--primary,#1A4FD0);color:#fff;text-align:center;font-weight:600;font-size:14px;padding:9px 16px';
+const h=document.querySelector('header');h?h.after(d):document.body.prepend(d);})();
+</script>
+"""
+
+def con_para(html: str) -> str:
+    if 'id="para-cliente"' in html or '</body>' not in html:
+        return html
+    i = html.rindex('</body>')
+    return html[:i] + PARA_JS + html[i:]
+
+
 def agregar_ficha_a_sheets(d: dict, link_nl: str, link_og: str, ficha_id: str):
     """
     Agrega una fila en la solapa 'FICHAS' (o 'Fichas', el nombre viejo) del Google Sheet.
-    Si falla la conexión, logea el error pero NO interrumpe el flujo.
+    Si falla la conexión, logea el error pero NO interrumpe el flujo. Devuelve si quedó anotada.
     """
     import traceback
     print(f'[Sheets] Iniciando — ficha_id={ficha_id!r}', flush=True)
     print(f'[Sheets] CREDS_PATH={CREDS_PATH} exists={CREDS_PATH.exists()}', flush=True)
     try:
-        import gspread
-        from google.oauth2.service_account import Credentials
         from datetime import date
-
-        print('[Sheets] Cargando credenciales...', flush=True)
-        creds = Credentials.from_service_account_file(str(CREDS_PATH), scopes=SHEETS_SCOPES)
-        print(f'[Sheets] Service account: {creds.service_account_email}', flush=True)
-
-        gc = gspread.authorize(creds)
-        sh = gc.open_by_key(SHEET_ID)
-        print(f'[Sheets] Spreadsheet: {sh.title!r}', flush=True)
-
-        try:
-            ws = sh.worksheet('FICHAS')
-        except gspread.exceptions.WorksheetNotFound:
-            ws = sh.worksheet('Fichas')   # nombre viejo de la pestana
+        ws = abrir_hoja('FICHAS', 'Fichas')
         print(f'[Sheets] Worksheet: {ws.title!r}', flush=True)
 
         fecha = date.today().strftime('%d/%m/%Y')
@@ -1798,7 +2018,7 @@ def agregar_ficha_a_sheets(d: dict, link_nl: str, link_og: str, ficha_id: str):
             apto_credito,            # APTO CREDITO
             link_nl,                 # LINK NL
             link_og,                 # LINK OG
-            '',                      # CLIENTE
+            unir_clientes(d.get('clientes') or []),   # CLIENTE (el CRM la marca como "Ficha ya enviada" para esos nombres)
             '',                      # ESTADO
             '',                      # COMENTARIOS
             ficha_id,                # ID
@@ -1838,10 +2058,12 @@ def agregar_ficha_a_sheets(d: dict, link_nl: str, link_og: str, ficha_id: str):
                         print(f'[Sheets] ✅ Sin duplicados detectados', flush=True)
         except Exception as dedup_err:
             print(f'[Sheets] Dedup check falló (no crítico): {dedup_err}', flush=True)
+        return True
 
     except Exception as e:
         print(f'[Sheets] EXCEPCIÓN: {type(e).__name__}: {e}', flush=True)
         print(traceback.format_exc(), flush=True)
+        return False
 
 
 
@@ -1961,14 +2183,16 @@ def generar():
         return jsonify({'error': 'No se encontró template_ficha.py. Asegurate de tenerlo en la misma carpeta.'}), 500
 
     # Generar HTML
-    html = _render(d, fotos, TPL)
+    html = con_para(_render(d, fotos, TPL))
     out_path.write_text(html, encoding='utf-8')
 
     # Git push (no-fatal: si falla —sin internet o sin .git en modo test— la ficha
     # igual quedó escrita en fichas/ y se registró en Sheets)
     push_error = ''
+    tanda = bool(d.get('tanda'))   # en una tanda se sube todo junto al final (/publicar)
     try:
-        git_push(REPO_PATH, f'ficha: {out_path.name}')
+        if not tanda:
+            git_push(REPO_PATH, f'ficha: {out_path.name}')
     except subprocess.CalledProcessError as e:
         push_error = (e.stderr or b'').decode(errors='replace').strip() or str(e)
     except Exception as e:
@@ -1979,14 +2203,77 @@ def generar():
     url_publica = f'{GITHUB_BASE}/fichas/{out_path.name}'
     url_sheets  = f'https://nahuelim.com.ar/fichas/{out_path.name}'
     ficha_id = hashlib.md5(nombre_base.encode()).hexdigest()[:5]
-    agregar_ficha_a_sheets(d, url_sheets, d.get('url_original', ''), ficha_id)
+    sheet_ok = agregar_ficha_a_sheets(d, url_sheets, d.get('url_original', ''), ficha_id)
     _, aviso = geocodificar(dir_q, bar_q)  # cacheado: sin 2ª llamada
     if modo_mapa != 'auto':
         aviso = ''  # el usuario ya decidió con el preview a la vista
-    if not push_error:
+    if not push_error and not tanda:
         tipo_dir = ' · '.join(x for x in (d.get('tipo', ''), d.get('direccion', ''), d.get('barrio', '')) if x)
         vigilar_publicacion(out_path.name, url_sheets, tipo_dir)
-    return jsonify({'url': url_sheets, 'archivo': out_path.name, 'aviso': aviso, 'push_error': push_error})
+    return jsonify({'url': url_sheets, 'archivo': out_path.name, 'aviso': aviso, 'push_error': push_error, 'sheet_ok': sheet_ok})
+
+
+# ─── CLIENTES Y TANDA DE LINKS ─────────────────────────────────────────────────
+@app.route('/clientes')
+def clientes():
+    """Nombres del CRM tal como los reconoce la columna CLIENTE. rep = cuántas personas comparten ese nombre."""
+    filas = abrir_hoja('CONTACTOS').get_all_values()
+    h = filas[0]; i_nom, i_est = h.index('NOMBRE'), h.index('ESTADO')
+    nombres = [(nombre_base(f[i_nom]), f[i_est]) for f in filas[1:]]
+    rep = _Counter(slugify(n) for n, _ in nombres)
+    out = {slugify(n): {'nombre': n, 'rep': rep[slugify(n)]} for n, est in nombres if n and est != 'DESCARTADO'}
+    return jsonify(sorted(out.values(), key=lambda x: slugify(x['nombre'])))
+
+
+@app.route('/existentes', methods=['POST'])
+def existentes():
+    """Avisos que ya tienen ficha: {link pedido: datos de la ficha}. Si hay varias del mismo aviso, vale la última."""
+    pedidas = {clave_url(u): u for u in request.get_json()['urls'] if clave_url(u)}
+    filas = abrir_hoja('FICHAS', 'Fichas').get_all_values()
+    h = filas[0]; val = lambda f, k: f[h.index(k)] if h.index(k) < len(f) else ''
+    out = {}
+    for f in filas[1:]:
+        u = pedidas.get(clave_url(val(f, 'LINK OG')))
+        if u and val(f, 'LINK NL'):
+            out[u] = {'link': val(f, 'LINK NL'), 'fecha': val(f, 'FECHA'), 'tipo': val(f, 'TIPO'), 'ambientes': val(f, 'AMB'), 'direccion': val(f, 'DIRECCIÓN'),
+                      'barrio': val(f, 'BARRIO'), 'precio': 'USD ' + val(f, 'PRECIO USD') if val(f, 'PRECIO USD') else '', 'clientes': val(f, 'CLIENTE')}
+    return jsonify(out)
+
+
+@app.route('/sumar', methods=['POST'])
+def sumar():
+    """Suma clientes a una ficha que ya existe (planilla) y le agrega el "Selección para" si es de antes. Se sube con /publicar."""
+    d = request.get_json()
+    ws = abrir_hoja('FICHAS', 'Fichas')
+    filas = ws.get_all_values(); h = filas[0]
+    i_nl, i_cl = h.index('LINK NL'), h.index('CLIENTE')
+    n = max((i for i, f in enumerate(filas) if len(f) > i_nl and f[i_nl] == d['link']), default=0)
+    if not n:
+        return jsonify({'error': 'No encontré esa ficha en la planilla.'}), 400
+    actual = filas[n][i_cl] if len(filas[n]) > i_cl else ''
+    ws.update_cell(n + 1, i_cl + 1, unir_clientes(actual.split(','), d.get('clientes') or []))
+    archivo = FICHAS_DIR / Path(urlparse(d['link']).path).name
+    if archivo.is_file():
+        html = archivo.read_text(encoding='utf-8')
+        if con_para(html) != html:
+            archivo.write_text(con_para(html), encoding='utf-8')
+    return jsonify({'url': d['link'], 'archivo': archivo.name, 'sheet_ok': True})
+
+
+@app.route('/publicar', methods=['POST'])
+def publicar():
+    """Sube junto todo lo que generó la tanda. GitHub publica el commit entero: alcanza con vigilar una."""
+    d = request.get_json()
+    nuevas = d.get('nuevas') or []
+    if not subprocess.run(['git', 'status', '--porcelain', '--', 'fichas'], cwd=REPO_PATH, capture_output=True).stdout.strip():
+        return jsonify({'push_error': '', 'vigilar': ''})   # solo se sumaron clientes a fichas que ya estaban listas
+    try:
+        git_push(REPO_PATH, f'fichas: tanda de {len(nuevas)}' if nuevas else 'fichas: selección por cliente')
+    except subprocess.CalledProcessError as e:
+        return jsonify({'push_error': (e.stderr or b'').decode(errors='replace').strip() or str(e)})
+    if nuevas:
+        vigilar_publicacion(nuevas[-1], f'https://nahuelim.com.ar/fichas/{nuevas[-1]}', f'{len(nuevas)} fichas de la tanda' if len(nuevas) > 1 else 'La ficha de la tanda')
+    return jsonify({'push_error': '', 'vigilar': nuevas[-1] if nuevas else ''})
 
 
 def _video_embed_src(url: str):
