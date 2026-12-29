@@ -552,6 +552,9 @@
     .busca-g input { font-size:14px; }
     #resBusca { left:auto; right:84px; top:56px; width:560px; background:var(--blanco); }
     #ficha { top:60px; border-top:0; }
+    /* Avisos: angostos y abajo a la izquierda (a la derecha va la ficha con su Guardar). La barra de selección múltiple los sube. */
+    #toast, #borrador { left:24px; right:auto; bottom:24px; width:max-content; max-width:360px; box-shadow:0 8px 24px rgba(11,31,58,.22); }
+    body:has(#masiva.on) :is(#toast, #borrador) { bottom:96px; }
     .pulso { grid-template-columns:repeat(4, 150px); } .pulso button, .card, .item, .lb, details.grp, details.grp-c, details.semana, .tile, .po { box-shadow:none; border-color:var(--linea); }
     .pulso button { min-height:0; padding:12px 8px; } .pulso br { display:none; }
     .po { border:1px solid var(--linea); }
@@ -598,7 +601,7 @@
 
 <script>
 const VERSION = '78';
-const COMPILACION = '78';   // cambia con cada ajuste de la app (sin cambiar Code.gs): se ve en Ajustes                               // tiene que coincidir con VERSION en Code.gs
+const COMPILACION = '78.1';   // cambia con cada ajuste de la app (sin cambiar Code.gs): se ve en Ajustes                               // tiene que coincidir con VERSION en Code.gs
 const waUrl = (tel, texto) => 'https://wa.me/' + tel + (texto ? '?text=' + encodeURIComponent(texto) : '');   // abre la app de WhatsApp instalada
 const BLOQUEO_MIN = 60;                            // minutos en segundo plano antes de pedir Face ID de nuevo
 const LS = { url:'crm_url', key:'crm_key', cred:'crm_cred' };
