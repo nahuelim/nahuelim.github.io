@@ -41,20 +41,20 @@ HTML = r"""<!DOCTYPE html>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Generador de Fichas · Nahuel Lim</title>
-<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+<link rel="icon" type="image/svg+xml" href="/assets/favicon-azul.svg">
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300..500&family=Inter:wght@400;500;600;700&display=swap');
-  /* Marca Nahuel Lim — ver BRAND.md (AAA) */
+  /* Marca Nahuel Lim, en azul (los nombres de las variables quedaron de la versión verde) */
   :root {
-    --tinta:        #14231D;
-    --tinta-suave:  #434C47;
-    --verde:        #006A4E;
-    --verde-prof:   #005941;
-    --verde-claro:  #E3EEE9;
-    --crema:        #F7F4EC;
-    --dorado:       #BEAF87;
-    --dorado-osc:   #5B4700;
-    --linea:        #DDD6C6;
+    --tinta:        #0B1F3A;
+    --tinta-suave:  #4A5567;
+    --verde:        #1A4FD0;
+    --verde-prof:   #1A4FD0;
+    --verde-claro:  #EDF3FE;
+    --crema:        #F8FAFC;
+    --dorado:       #A9C8FF;
+    --dorado-osc:   #1A4FD0;
+    --linea:        #E3E8EF;
 
     --primary: var(--verde-prof);
     --orange:  var(--verde-prof);
@@ -223,7 +223,7 @@ HTML = r"""<!DOCTYPE html>
     display: none;
   }
   .status.info    { background: #fff; color: var(--tinta); border: 1px solid var(--linea); }
-  .status.success { background: var(--verde-claro); color: var(--verde-prof); border: 1px solid #C5DCD2; }
+  .status.success { background: var(--verde-claro); color: var(--verde-prof); border: 1px solid #C7D7F7; }
   .status.error   { background: #FBEDEA; color: var(--red); border: 1px solid #EBC7C0; }
 
   /* RESULT LINK */
@@ -271,7 +271,7 @@ HTML = r"""<!DOCTYPE html>
     display: inline-block;
     width: 16px;
     height: 16px;
-    border: 2.5px solid rgba(247,244,236,.3);
+    border: 2.5px solid rgba(255,255,255,.3);
     border-top-color: var(--crema);
     border-radius: 50%;
     animation: spin .6s linear infinite;
@@ -501,8 +501,8 @@ HTML = r"""<!DOCTYPE html>
       <div class="lbl" id="result-lbl">Ficha publicada en</div>
       <div class="result-link" id="result-link"></div>
       <div class="result-actions">
-        <button class="btn btn-sm btn-outline" style="background:transparent;color:var(--crema);border-color:rgba(247,244,236,.35)" onclick="copiarLink()">Copiar link</button>
-        <button id="result-share" class="btn btn-sm btn-outline" style="display:none;background:transparent;color:var(--crema);border-color:rgba(247,244,236,.35)" onclick="compartirLink()">Compartir</button>
+        <button class="btn btn-sm btn-outline" style="background:transparent;color:var(--crema);border-color:rgba(255,255,255,.35)" onclick="copiarLink()">Copiar link</button>
+        <button id="result-share" class="btn btn-sm btn-outline" style="display:none;background:transparent;color:var(--crema);border-color:rgba(255,255,255,.35)" onclick="compartirLink()">Compartir</button>
         <a id="result-open" href="#" target="_blank" class="btn btn-sm" style="background:var(--crema);color:var(--tinta);text-decoration:none">Abrir ficha →</a>
       </div>
     </div>

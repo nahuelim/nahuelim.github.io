@@ -45,15 +45,15 @@ TEMPLATE = '''<!DOCTYPE html>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{title}</title>
-<link rel="icon" type="image/svg+xml" href="https://nahuelim.github.io/assets/favicon.svg">
+<link rel="icon" type="image/svg+xml" href="https://nahuelim.github.io/assets/favicon-azul.svg">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300..500&family=Inter:wght@400;500;600;700&family=Montserrat:wght@700&display=swap" rel="stylesheet">
 <style>
 *{{margin:0;padding:0;box-sizing:border-box}}
 :root{{
-  --primary:#005941;--primary-dark:#14231D;--dorado:#BEAF87;
-  --orange:#5B4700;--orange-lt:#F3EEDF;--orange-dk:#5B4700;
-  --bg:#F7F4EC;--white:#fff;--text:#14231D;--muted:#434C47;--border:#DDD6C6;
+  --primary:#1A4FD0;--primary-dark:#0B1F3A;--dorado:#A9C8FF;
+  --orange:#1A4FD0;--orange-lt:#EDF3FE;--orange-dk:#1A4FD0;
+  --bg:#F8FAFC;--white:#fff;--text:#0B1F3A;--muted:#4A5567;--border:#E3E8EF;
   --r:10px;--bar-h:62px;
 }}
 body{{font-family:Inter,system-ui,sans-serif;background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased}}
@@ -63,8 +63,8 @@ body{{font-family:Inter,system-ui,sans-serif;background:var(--bg);color:var(--te
 .logo-c21{{height:14px;flex-shrink:0;object-fit:contain}}
 .bar-sep{{width:1px;height:22px;background:rgba(255,255,255,.2);flex-shrink:0}}
 .bar-r{{flex-shrink:0;margin-left:12px}}
-.bwa{{display:inline-flex;align-items:center;gap:7px;background:rgba(20,35,29,.30);color:#fff;border:1px solid rgba(255,255,255,.18);padding:9px 14px;border-radius:7px;text-decoration:none;font-weight:700;font-size:13px;transition:background .15s;white-space:nowrap}}
-.bwa:hover{{background:rgba(20,35,29,.55)}}
+.bwa{{display:inline-flex;align-items:center;gap:7px;background:rgba(11,31,58,.30);color:#fff;border:1px solid rgba(255,255,255,.18);padding:9px 14px;border-radius:7px;text-decoration:none;font-weight:700;font-size:13px;transition:background .15s;white-space:nowrap}}
+.bwa:hover{{background:rgba(11,31,58,.55)}}
 @media(max-width:480px){{.bar{{padding:0 14px}}.logo-nl{{height:24px}}.logo-c21{{height:11px}}.bar-sep{{height:18px}}.bwa{{padding:8px 12px;font-size:12px}}}}
 @media(max-width:360px){{.bwa span{{display:none}}.bwa{{padding:9px 12px}}}}
 .mosaic{{display:grid;grid-template-columns:60% 1fr;grid-template-rows:1fr;gap:3px;height:480px;background:var(--bg)}}
@@ -104,37 +104,37 @@ body{{font-family:Inter,system-ui,sans-serif;background:var(--bg);color:var(--te
 .exps{{color:var(--muted);font-size:13px;margin-top:7px}}
 .exps b{{color:var(--text)}}
 .badges{{display:flex;flex-wrap:wrap;gap:7px;margin-top:16px}}
-.badge{{background:#E3EEE9;color:#14231D;font-size:12px;font-weight:600;padding:5px 12px;border-radius:20px;border:1px solid #C9DBD2}}
-.badge.grn{{background:#ecfdf5;color:#065f46;border-color:#a7f3d0}}
-.badge.org{{background:var(--orange-lt);color:var(--orange-dk);border-color:#DDD0A8}}
+.badge{{background:#EDF3FE;color:#0B1F3A;font-size:12px;font-weight:600;padding:5px 12px;border-radius:20px;border:1px solid #C7D7F7}}
+.badge.grn{{background:#EDF3FE;color:#1A4FD0;border-color:#C7D7F7}}
+.badge.org{{background:var(--orange-lt);color:var(--orange-dk);border-color:#C7D7F7}}
 .fgrid{{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}}
 @media(max-width:560px){{.fgrid{{grid-template-columns:repeat(2,1fr)}}}}
-.fi{{background:#F7F4EC;border-radius:8px;padding:16px 8px;text-align:center;border:1px solid var(--border);display:flex;flex-direction:column;align-items:center;gap:7px}}
-.fi-icon{{width:26px;height:26px;object-fit:contain;filter:invert(24%) sepia(62%) saturate(900%) hue-rotate(125deg) brightness(78%)}}
+.fi{{background:#F8FAFC;border-radius:8px;padding:16px 8px;text-align:center;border:1px solid var(--border);display:flex;flex-direction:column;align-items:center;gap:7px}}
+.fi-icon{{width:26px;height:26px;object-fit:contain;filter:brightness(0) invert(27%) sepia(83%) saturate(2200%) hue-rotate(213deg) brightness(88%)}}
 .fi-val{{font-size:18px;font-weight:700;color:var(--primary)}}
 .fi-lbl{{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;line-height:1.3}}
-.desc{{font-size:15px;line-height:1.75;color:#14231D}}
+.desc{{font-size:15px;line-height:1.75;color:#0B1F3A}}
 .desc p{{margin-bottom:10px}}
 .desc ul{{margin:6px 0 10px 18px;display:flex;flex-direction:column;gap:6px}}
-.desc-note{{font-size:12px;color:#434C47;margin-top:16px;padding-top:14px;border-top:1px solid var(--border);line-height:1.65}}
-.scard{{background:#fff;border:1px solid var(--border);border-radius:var(--r);padding:26px;box-shadow:0 4px 20px rgba(20,35,29,.22)}}
+.desc-note{{font-size:12px;color:#4A5567;margin-top:16px;padding-top:14px;border-top:1px solid var(--border);line-height:1.65}}
+.scard{{background:#fff;border:1px solid var(--border);border-radius:var(--r);padding:26px;box-shadow:0 4px 20px rgba(11,31,58,.22)}}
 .agent-photo{{width:74px;height:74px;border-radius:50%;border:2.5px solid var(--dorado);display:block;margin:0 auto 14px;object-fit:cover}}
 .scard h3{{color:var(--text);font-family:Inter,system-ui,sans-serif;font-size:19px;font-weight:700;text-align:center}}
 .scard-role{{color:var(--muted);font-size:12px;text-align:center;margin-top:3px}}
 .scard-logo{{display:flex;justify-content:center;align-items:center;margin:16px 0 0;height:40px}}
 .scard-logo img{{height:40px;object-fit:contain}}
 .sdivider{{border:none;border-top:1px solid var(--border);margin:18px 0}}
-.bwa-big{{display:flex;align-items:center;justify-content:center;gap:10px;background:var(--primary);color:#F7F4EC;padding:14px;border-radius:9px;text-decoration:none;font-weight:700;font-size:15px;width:100%;transition:background .15s}}
-.bwa-big:hover{{background:#004330}}
+.bwa-big{{display:flex;align-items:center;justify-content:center;gap:10px;background:var(--primary);color:#F8FAFC;padding:14px;border-radius:9px;text-decoration:none;font-weight:700;font-size:15px;width:100%;transition:background .15s}}
+.bwa-big:hover{{background:#163FA8}}
 .snote{{color:var(--muted);font-size:11px;text-align:center;margin-top:10px}}
-.mapcard{{border-radius:var(--r);overflow:hidden;box-shadow:0 4px 20px rgba(20,35,29,.22)}}
+.mapcard{{border-radius:var(--r);overflow:hidden;box-shadow:0 4px 20px rgba(11,31,58,.22)}}
 .mapcard iframe{{width:100%;height:360px;border:none;display:block}}
-.maplbl{{background:#fff;padding:12px 16px;display:flex;align-items:center;gap:8px;border-top:1px solid #DDD6C6}}
+.maplbl{{background:#fff;padding:12px 16px;display:flex;align-items:center;gap:8px;border-top:1px solid #E3E8EF}}
 .maplbl svg{{flex-shrink:0;color:var(--orange)}}
-.maplbl-text b{{display:block;color:#14231D;font-size:13px;font-weight:600;line-height:1.3}}
-.maplbl-text span{{color:#434C47;font-size:11px}}
-footer{{background:var(--primary-dark);color:#B8C2BC;text-align:center;padding:24px;font-size:12px;line-height:1.9}}
-footer strong{{color:#F7F4EC}}
+.maplbl-text b{{display:block;color:#0B1F3A;font-size:13px;font-weight:600;line-height:1.3}}
+.maplbl-text span{{color:#4A5567;font-size:11px}}
+footer{{background:var(--primary-dark);color:#B6C0CF;text-align:center;padding:24px;font-size:12px;line-height:1.9}}
+footer strong{{color:#F8FAFC}}
 footer a{{color:var(--dorado);text-decoration:none}}
 /* ── Mobile order & sticky bar ───────────────────────────── */
 @media(max-width:800px){{
@@ -156,11 +156,11 @@ footer a{{color:var(--dorado);text-decoration:none}}
   }}
   .sticky-wa-btn{{
     flex:1;display:flex;align-items:center;justify-content:center;gap:8px;
-    background:var(--primary);color:#F7F4EC;padding:12px 14px;
+    background:var(--primary);color:#F8FAFC;padding:12px 14px;
     border-radius:9px;text-decoration:none;font-weight:700;font-size:15px;
     transition:background .15s;
   }}
-  .sticky-wa-btn:hover{{background:#004330}}
+  .sticky-wa-btn:hover{{background:#163FA8}}
   .bar-r{{display:none}}
 }}
 </style>
