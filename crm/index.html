@@ -384,6 +384,7 @@
   #bloqueo .s { font-size:14px; color:var(--dorado); max-width:320px; }
 
   #toast { position:fixed; left:16px; right:16px; bottom:calc(84px + var(--bottom)); z-index:65; background:var(--tinta); color:var(--crema); padding:12px 14px; border-radius:12px; display:none; font-size:15px; }
+  #sin-guardar { position:fixed; left:50%; transform:translateX(-50%); bottom:calc(84px + var(--bottom)); z-index:64; background:var(--alerta); color:var(--blanco); border:0; border-radius:999px; padding:12px 18px; font-size:14px; font-weight:600; white-space:nowrap; cursor:pointer; }
   #toast.error { background:var(--alerta); }
   /* Cargando: una línea fina dorada arriba de todo, a lo ancho, que corre mientras espera al servidor */
   #cargando { position:fixed; top:var(--top); left:0; right:0; height:3px; z-index:100; display:none; overflow:hidden; font-size:0; color:transparent; background:rgba(190,175,135,.25); }
@@ -496,8 +497,8 @@
 <div id="cargando">Cargando</div>
 
 <script>
-const VERSION = '68';
-const COMPILACION = '68';   // cambia con cada ajuste de la app (sin cambiar Code.gs): se ve en Ajustes                               // tiene que coincidir con VERSION en Code.gs
+const VERSION = '69';
+const COMPILACION = '69';   // cambia con cada ajuste de la app (sin cambiar Code.gs): se ve en Ajustes                               // tiene que coincidir con VERSION en Code.gs
 const waUrl = (tel, texto) => 'https://wa.me/' + tel + (texto ? '?text=' + encodeURIComponent(texto) : '');   // abre la app de WhatsApp instalada
 const BLOQUEO_MIN = 60;                            // minutos en segundo plano antes de pedir Face ID de nuevo
 const LS = { url:'crm_url', key:'crm_key', cred:'crm_cred' };
@@ -593,9 +594,10 @@ function anotarTiempo(fn, ms) {
 }
 const api = (fn, ...args) => pedir(fn, args);
 // callado: la precarga de fichas (sin "Cargando", sin avisos de error y sin contar en los tiempos)
-async function pedir(fn, args, callado) {
+// deCola: un guardado de la ficha (la cola avisa y reintenta; keepalive: el pedido sigue aunque el iPhone suspenda la app)
+async function pedir(fn, args, callado, deCola) {
   const { url, key } = cfg(), t0 = Date.now(), cambia = !SOLO_LEE.includes(fn) && args[0];
-  if (cambia) olvidarFicha(args[0]);
+  if (cambia && !deCola) { olvidarFicha(args[0]); await esperarCola(args[0]); }   // en orden: primero lo que ya habías guardado de ese contacto
   if (!callado) { pendientes++; document.getElementById('cargando').style.display = 'block'; }
   try {
     // "Load failed": el iPhone corta la conexión cuando la app pasa a segundo plano (WhatsApp, llamada).
@@ -605,7 +607,7 @@ async function pedir(fn, args, callado) {
     for (let i = 0; ; i++) {
       // ponytail: tope de 120 s para que una respuesta colgada no deje la barra para siempre. Hoy ya tarda pocos segundos (caché en Code.gs),
       // pero Apps Script a veces arranca lento: un tope corto cortaría esas respuestas.
-      try { res = await fetch(url, { method:'POST', signal: AbortSignal.timeout(120000), headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body: JSON.stringify({ fn, args, k: key }) }); break; }
+      try { res = await fetch(url, { method:'POST', signal: AbortSignal.timeout(120000), headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body: JSON.stringify({ fn, args, k: key }), keepalive: !!deCola && JSON.stringify(args).length < 20000 }); break; }
       catch (e) {
         if (!soloLee || i >= 2) { e.red = true; throw e; }
         await new Promise(ok => setTimeout(ok, 1500));
@@ -615,11 +617,11 @@ async function pedir(fn, args, callado) {
     if (!callado) anotarTiempo(fn, Date.now() - t0);
     if (!j.ok) {
       if (j.error === 'no autorizado') { pantallaConfig('La clave no es válida. Volvé a cargarla.'); }
-      throw new Error(j.error);
+      throw Object.assign(new Error(j.error), { servidor: true });
     }
     return j.data;
   } catch (e) {
-    if (callado) throw e;
+    if (callado || deCola) throw e;
     if (e.red) { if (document.visibilityState === 'visible') toast(SOLO_LEE.includes(fn) ? 'Sin conexión. Probá de nuevo en un momento.' : 'Sin conexión: puede que no se haya guardado. Revisalo en el Historial.'); }
     else toast('Error: ' + e.message + ' (tocá para cerrar)', true);
     throw e;
@@ -838,7 +840,7 @@ function tocado(id) {
 }
 // Saca de r a los que tocaste después de `desde` (cuándo salió el pedido); a los que tocaste antes ya los resolvió Code.gs: se olvidan
 function sinTocados(r, desde) {
-  const fuera = new Set([...tocados].filter(([, t]) => t >= desde).map(([id]) => id));
+  const fuera = new Set([...tocados].filter(([, t]) => t >= desde).map(([id]) => id).concat(cola().filter(x => !x.fallo).map(x => String(x.id))));   // y los que todavía se están guardando
   [...tocados].forEach(([id, t]) => { if (t < desde) tocados.delete(id); });
   if (!fuera.size) return r;
   const o = Object.assign({}, r);
@@ -1813,7 +1815,8 @@ function verCerrarSesion() {
       confirmar,
       el('div', { style:'margin-top:10px' }, el('button', { cls:'btn peligro ancho', onclick: () => {
         if (confirmar.value.trim().toUpperCase() !== 'CERRAR') return toast('Escribí CERRAR para confirmar', true);
-        Object.values(LS).forEach(k => localStorage.removeItem(k)); localStorage.removeItem(LS_HOY); borrarFichas(); ['crm_cartera_cache', 'crm_bandeja_cache', 'crm_borrador', 'crm_tiempos'].forEach(k => localStorage.removeItem(k)); pantallaConfig();
+        if (cola().length && !confirm('Hay ' + cola().length + ' guardado(s) que todavía no llegaron al servidor y se van a perder. ¿Cerrar igual?')) return;
+        Object.values(LS).forEach(k => localStorage.removeItem(k)); localStorage.removeItem(LS_HOY); borrarFichas(); ['crm_cola', 'crm_cartera_cache', 'crm_bandeja_cache', 'crm_borrador', 'crm_tiempos'].forEach(k => localStorage.removeItem(k)); pantallaConfig();
       }}, 'Confirmar cierre de sesión')),
       el('div', { style:'margin-top:10px' }, el('button', { cls:'btn ancho', onclick: verHoy }, 'Cancelar'))));
 }
@@ -1868,7 +1871,7 @@ function imagenJpeg(file) {
 let segmentoActual = 'contacto';
 let fichaSucia = () => false;
 // Al cerrar con cambios sin guardar: Guardar y salir · Seguir editando · Salir sin guardar
-let guardarFicha = null, autoGuardarFicha = null, estadoAuto = null;
+let guardarFicha = null, autoGuardarFicha = null;
 function preguntarSalida(detalle) {
   return new Promise(ok => {
     const fin = v => { fondo.remove(); ok(v); };
@@ -1881,8 +1884,9 @@ function preguntarSalida(detalle) {
   });
 }
 function cerrarYa() {
-  fichaSucia = () => false; guardarFicha = null; autoGuardarFicha = null; localStorage.removeItem('crm_borrador'); document.getElementById('ficha').classList.remove('abierta'); document.body.style.overflow = ''; sessionStorage.removeItem('crm_vista');
+  fichaSucia = () => false; guardarFicha = null; autoGuardarFicha = null; if (!document.getElementById('borrador')) quitarBorrador(sessionStorage.getItem('crm_vista')); document.getElementById('ficha').classList.remove('abierta'); document.body.style.overflow = ''; sessionStorage.removeItem('crm_vista');
   if (hoyPendiente) refrescar();
+  if (cola().some(x => x.fallo)) setTimeout(avisoBorrador, 300);
 }
 async function cerrar() {
   if (fichaSucia()) {
@@ -1979,23 +1983,117 @@ function cerrarEspera() {
   if (hoyPendiente) refrescar();
 }
 
+// ─── cola de guardado ───
+// Guardar en la ficha no espera: el cambio queda en 'crm_cola' (localStorage: sobrevive a cerrar la app), se ve como guardado y se manda por detrás,
+// de a uno y en orden. ped identifica el pedido: si se manda dos veces, Code.gs lo escribe una sola. fallo: el servidor lo rechazó (pasa al borrador).
+const cola = () => { try { return JSON.parse(localStorage.getItem('crm_cola') || '[]'); } catch (e) { return []; } };
+const cambiarCola = fn => { const xs = fn(cola()); if (xs.length) localStorage.setItem('crm_cola', JSON.stringify(xs)); else localStorage.removeItem('crm_cola'); pintarCola(); };
+const quitarBorrador = id => { try { if (String((JSON.parse(localStorage.getItem('crm_borrador') || 'null') || {}).id) === String(id)) localStorage.removeItem('crm_borrador'); } catch (e) {} };
+let enviandoDesde = 0, envioN = 0;
+function encolar(id, nombre, args, textos) {
+  cambiarCola(xs => xs.concat({ ped: crypto.randomUUID(), id, nombre, args, textos, ts: Date.now() }));
+  tocado(id); quitarBorrador(id);
+  if (baseFicha.id === String(id)) guardarCopia(id, baseFicha.r, Date.now());   // si la reabrís enseguida, abre al instante (con lo pendiente encima)
+  enviarCola();
+}
+async function esperarCola(id) { while (enviandoDesde && cola().some(x => !x.fallo && String(x.id) === String(id))) await new Promise(ok => setTimeout(ok, 200)); }
+async function enviarCola() {
+  if (enviandoDesde && Date.now() - enviandoDesde < 25000) return;   // ya se está mandando. Más de 25 s: quedó colgado (el iPhone suspendió la app), se manda de nuevo
+  const n = ++envioN;
+  for (let fallas = 0; ;) {
+    const x = cola().find(x => !x.fallo);
+    if (!x) break;
+    // Code.gs recuerda los pedidos 6 horas: después no se puede saber si llegó, así que decidís vos
+    if (x.enviado && Date.now() - x.ts > 5.5 * 3600000) { rechazado(x, 'No sé si se llegó a guardar'); continue; }
+    enviandoDesde = Date.now();
+    cambiarCola(xs => xs.map(y => y.ped === x.ped ? Object.assign(y, { enviado: 1 }) : y));
+    try {
+      const nueva = await pedir('api_lote', [x.id, ...x.args, x.ped], false, true);
+      if (cola().some(y => y.ped === x.ped)) { cambiarCola(xs => xs.filter(y => y.ped !== x.ped)); guardado(x.id, nueva); }
+      if (n !== envioN) return;
+      fallas = 0;
+    } catch (e) {
+      if (n !== envioN) return;
+      if (e.message === 'no autorizado') break;   // queda en la cola hasta que cargues bien la clave
+      if (e.servidor && !/OCUPADO|lock|bloque/i.test(e.message)) { rechazado(x, e.message); fallas = 0; continue; }
+      if (++fallas > 3) break;
+      await new Promise(ok => setTimeout(ok, fallas * 2000));
+      if (n !== envioN) return;
+    }
+  }
+  enviandoDesde = 0; pintarCola();
+}
+window.addEventListener('online', enviarCola);
+// Aviso solo si quedó algo sin mandar después de los reintentos. Se manda solo al volver a la app o al recuperar la conexión; tocarlo lo intenta ya.
+function pintarCola() {
+  const n = cola().filter(x => !x.fallo).length, viejo = document.getElementById('sin-guardar');
+  if (viejo) viejo.remove();
+  if (n && !enviandoDesde) document.body.append(el('button', { id:'sin-guardar', type:'button', onclick: () => { enviarCola(); } }, (n === 1 ? '1 cambio sin guardar' : n + ' cambios sin guardar') + ' · Reintentar'));
+}
+function guardado(id, nueva) {
+  tocado(id); guardarCopia(id, nueva, Date.now()); llegoFicha(id, nueva);
+  const abierta = document.getElementById('ficha').classList.contains('abierta');
+  if (document.getElementById('tHoy').classList.contains('on') && (!abierta || esEscritorio())) return recargarHoy(4000);
+  if (document.getElementById('tBuscar').classList.contains('on') && !abierta && abiertoEnLista()) return;   // estás escribiendo en la Cartera: no se redibuja
+  const y = window.scrollY; refrescar(); window.scrollTo(0, y);
+}
+// El servidor lo rechazó: vuelve al borrador, con lo que habías escrito
+function rechazado(x, error) {
+  const [campos, nota, prox, acc] = x.args;
+  const textos = [...new Set([...(x.textos || []), ...Object.entries(campos || {}).map(([k, v]) => k + ': ' + v), nota, acc && [acc[1], acc[2]].filter(Boolean).join(': '), prox && prox.accion ? 'Próximo paso: ' + [prox.fecha, prox.accion].filter(Boolean).join(' · ') : ''].filter(Boolean))];
+  cambiarCola(xs => xs.map(y => y.ped === x.ped ? Object.assign(y, { fallo: error + '. Mirá el Historial antes de cargarlo de nuevo.', textos }) : y));
+  if (baseFicha.id === String(x.id)) llegoFicha(x.id, baseFicha.r);   // deja de verse como guardado
+  avisoBorrador();
+}
+// Llegó la ficha del servidor después de guardar: se redibuja si no tocaste nada; si estás escribiendo, se usa en el próximo dibujo
+let baseFicha = {};   // la ficha del servidor que está en pantalla, sin lo pendiente
+function llegoFicha(id, r) {
+  const p = document.getElementById('ficha');
+  if (!p.classList.contains('abierta') || sessionStorage.getItem('crm_vista') !== String(id)) return;
+  aperturaN++;   // lo que se haya pedido antes ya es viejo
+  if (!p.querySelector('.espera') && (usoFicha || fichaSucia() || document.querySelector('.hoja-fondo, .modal-fondo'))) { baseFicha = { id: String(id), r }; return; }
+  const y = p.scrollTop; dibujarFicha(id, undefined, r); p.scrollTop = y;
+}
+// La ficha con lo que todavía está en la cola encima
+function conCola(id, r) {
+  const xs = cola().filter(x => !x.fallo && String(x.id) === String(id));
+  if (!xs.length) return r;
+  r = JSON.parse(JSON.stringify(r));
+  const d = r.datos, dma = t => { const m = String(t || '').match(/^(\d{4})-(\d\d)-(\d\d)/); return m ? m[3] + '/' + m[2] + '/' + m[1] : String(t || ''); };
+  xs.forEach(x => {
+    const [campos, nota, prox, acc] = x.args, t = new Date(x.ts), hoy = dma(isoLocal(t));
+    const anotar = (tipo, detalle, texto) => r.hist.unshift({ ts: 0, fecha: hoy.slice(0, 5) + ' ' + t.toTimeString().slice(0, 5), tipo, detalle: String(detalle || ''), texto: String(texto || '') });
+    if (acc && acc[0]) { anotar(...acc); if (acc[0] === 'CONTACTO') d['ULT CONTACTO'] = hoy; }
+    Object.entries(campos || {}).forEach(([k, v]) => { d[k] = /FECHA|CONTACTO|CUMPLEANOS|AUTORIZACION|DESDE/.test(k) ? dma(v) : String(v); });
+    if (nota) anotar('NOTA', '', nota);
+    if (prox) { const f = prox.fecha;
+      anotar('PROXIMO', [f, prox.canal, prox.hora].map(v => v || '').join('|'), prox.accion);
+      Object.assign(d, { 'PROX CONTACTO': dma(f), 'PROX ACCION': f ? prox.accion || '' : '', 'PROX CANAL': f ? prox.canal || '' : '', 'PROX HORA': f ? prox.hora || '' : '', 'PROX DEFINIDO': f ? hoy : '' }); }
+  });
+  return r;
+}
+let ultimaAccion = '';   // la ficha se redibuja al instante: un segundo toque sin querer caería en el botón nuevo
+
 function dibujarFicha(id, seg, r) {
-  usoFicha = false;
+  usoFicha = false; baseFicha = { id: String(id), r }; r = conCola(id, r);
   if (seg) { segmentoActual = seg; sessionStorage.setItem('crm_seg', seg); }
   sessionStorage.setItem('crm_vista', id);                // al recargar vuelve a esta ficha
   const d = r.datos, p = document.getElementById('ficha'), listas = r.listas || {};
   // Una acción (Contestó, Archivar...) también guarda lo pendiente de la solapa, así no se pierde la nota que estabas escribiendo.
   // Primero la acción y después lo tuyo: si elegiste a mano el próximo paso o el estado, gana lo que elegiste.
   // Si tenías escrito "Qué pasó" sin guardar, no se pierde: queda en pantalla para que lo guardes vos.
+  const nombreCompleto = String(d.NOMBRE || '').split(' - ')[0];
+  const escrito = () => [...p.querySelectorAll('textarea[data-ed]')].map(t => t.value.trim()).filter(Boolean);   // solo lo que escribiste vos
   const accion = async (tipo, detalle, texto) => {
     const x = juntar();
-    const nueva = await api('api_lote', id, x.campos || {}, x.nota || '', x.error ? null : (x.proximo || null), [tipo, detalle || '', texto || '']);
-    tocado(id); refrescar();
-    if (x.accion) return toast('Registrado. Falta guardar lo que pasó', true);
-    pend = null; toast(tipo === 'DEJE_MENSAJE' ? 'Listo' : 'Guardado', false, tipo === 'DEJE_MENSAJE'); reabrir(nueva);
+    const esta = id + tipo + (detalle || ''); if (ultimaAccion === esta) return;
+    ultimaAccion = esta; setTimeout(() => { if (ultimaAccion === esta) ultimaAccion = ''; }, 3000);
+    encolar(id, nombreCompleto, [x.campos || {}, x.nota || '', x.error ? null : (x.proximo || null), [tipo, detalle || '', texto || '']], escrito());
+    if (x.accion || x.suelto) return toast('Registrado. Falta guardar lo que pasó', true);
+    toast('Listo', false, tipo === 'DEJE_MENSAJE'); dibujarFicha(id, undefined, baseFicha.r);
   };
   // Después de guardar se vuelve a dibujar la ficha, pero solo si seguís en ella (si la cerraste, no se reabre)
-  const reabrir = ya => { try { if ((JSON.parse(localStorage.getItem('crm_borrador') || 'null') || {}).id == id) localStorage.removeItem('crm_borrador'); } catch (e) {}   // ya se guardó: el borrador quedó viejo
+  const reabrir = ya => { quitarBorrador(id);   // ya se guardó: el borrador quedó viejo
     if (document.getElementById('ficha').classList.contains('abierta') && sessionStorage.getItem('crm_vista') === String(id)) abrir(id, undefined, ya && ya.datos ? ya : undefined); };
   // Un solo Guardar para toda la ficha: cada solapa declara qué tiene pendiente (pends) y se manda todo junto en un viaje.
   // Las solapas se dibujan una vez y quedan en memoria: pasar de una a otra no pierde lo que editaste.
@@ -2018,24 +2116,19 @@ function dibujarFicha(id, seg, r) {
     if (vacio(x)) { toast('No hay cambios'); return false; }
     if (x.error) { toast(x.error, true); return false; }
     if (x.aviso && !confirm(x.aviso)) return false;   // Cancelar = volver a cambiarlo; Aceptar = guardar igual
-    const nueva = await api('api_lote', id, x.campos || {}, x.nota || '', x.proximo || null, x.accion || null);
-    tocado(id); toast('Guardado'); reabrir(nueva); refrescar();
+    encolar(id, nombreCompleto, [x.campos || {}, x.nota || '', x.proximo || null, x.accion || null], escrito());
+    dibujarFicha(id, undefined, baseFicha.r);
     return true;
   };
   guardarFicha = guardarTab;
   p.addEventListener('input', e => { if (e.target.tagName === 'TEXTAREA') e.target.dataset.ed = '1'; }, true);
-  // Si salís de la app con cambios sin guardar: se guardan solos (keepalive: el pedido sigue aunque el iPhone suspenda la app).
+  // Si salís de la app con cambios sin guardar: se guardan solos, por la misma cola.
   // Si no se puede (ej. "Qué pasó" sin elegir el tipo), queda un borrador con lo que escribiste y un aviso al volver.
   autoGuardarFicha = () => {
-    const x = juntar(); if (vacio(x)) return null;
-    const nombreF = String(d.NOMBRE || '').split(' - ')[0];
-    const borrador = error => localStorage.setItem('crm_borrador', JSON.stringify({ id, nombre: nombreF, error, ts: Date.now(),
-      textos: [...p.querySelectorAll('textarea[data-ed]')].map(t => t.value.trim()).filter(Boolean) }));   // solo lo que escribiste vos
-    if (x.error) { borrador(x.error); return 'borrador'; }
-    const { url, key } = cfg(); olvidarFicha(id);
-    fetch(url, { method:'POST', keepalive:true, headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body: JSON.stringify({ fn:'api_lote', args:[id, x.campos || {}, x.nota || '', x.proximo || null, x.accion || null], k: key }) })
-      .then(r => r.json()).then(j => { if (j.ok) { tocado(id); localStorage.setItem('crm_autoguardado', nombreF); } else borrador(j.error); }).catch(() => borrador('No se pudo guardar (sin conexión)'));
-    return 'guardado';
+    const x = juntar(); if (vacio(x)) return;
+    if (x.error) return localStorage.setItem('crm_borrador', JSON.stringify({ id, nombre: nombreCompleto, error: x.error, ts: Date.now(), textos: escrito() }));
+    encolar(id, nombreCompleto, [x.campos || {}, x.nota || '', x.proximo || null, x.accion || null], escrito());
+    dibujarFicha(id, undefined, baseFicha.r);
   };
   // Las 4 acciones de una ficha, en una fila: Mía y Original solo abren; No mostrar la oculta para esta persona (un toque,
   // se deshace en "Ocultas"); No publicada la saca para todos (pide confirmación).
@@ -2635,14 +2728,14 @@ const marcarActivo = () => { if (desbloqueado) sessionStorage.setItem('crm_activ
 window.addEventListener('pagehide', marcarActivo);     // una recarga cuenta como actividad, no como salida
 // Aviso al volver a la app: lo que se guardó solo, o lo que quedó a medio editar (con lo que habías escrito)
 function avisoBorrador() {
-  const g = localStorage.getItem('crm_autoguardado');
-  if (g) { localStorage.removeItem('crm_autoguardado'); toast('Guardé lo que estabas editando de ' + g); }
   let b = null; try { b = JSON.parse(localStorage.getItem('crm_borrador') || 'null'); } catch (e) {}
+  const f = !b && cola().find(x => x.fallo);   // un guardado que el servidor rechazó: de a uno
+  if (f) { b = { id: f.id, nombre: f.nombre, error: f.fallo, ts: f.ts, textos: f.textos }; localStorage.setItem('crm_borrador', JSON.stringify(b)); cambiarCola(xs => xs.filter(x => x.ped !== f.ped)); }
   const viejo = document.getElementById('borrador'); if (viejo) viejo.remove();
   if (!b) return;
   const fichaAbierta = document.getElementById('ficha').classList.contains('abierta') && sessionStorage.getItem('crm_vista') === String(b.id);
   if (fichaAbierta && fichaSucia()) return toast('Quedó a medio editar: ' + b.error, true);   // seguís en la ficha y lo escrito sigue ahí
-  const quitar = () => { localStorage.removeItem('crm_borrador'); caja.remove(); };
+  const quitar = () => { localStorage.removeItem('crm_borrador'); caja.remove(); avisoBorrador(); };
   const caja = el('div', { id:'borrador' }, el('b', {}, 'Quedó a medio editar: ' + b.nombre), el('div', {}, b.error),
     b.textos && b.textos.length ? el('div', { cls:'txt' }, b.textos.join('\n\n')) : '',
     el('div', { cls:'fila' }, b.textos && b.textos.length ? el('button', { cls:'btn', onclick: () => navigator.clipboard.writeText(b.textos.join('\n\n')).then(() => toast('Copiado')) }, 'Copiar texto') : '',
@@ -2651,15 +2744,14 @@ function avisoBorrador() {
   document.body.append(caja);
 }
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'hidden') { estadoAuto = autoGuardarFicha && document.getElementById('ficha').classList.contains('abierta') ? autoGuardarFicha() : null; return; }
-  if (estadoAuto === 'guardado') { const id = sessionStorage.getItem('crm_vista'); fichaSucia = () => false; hoyPendiente = true; if (id) abrir(id); }   // al cerrar la ficha, Cartera/Hoy se actualizan
-  estadoAuto = null;
+  if (document.visibilityState === 'hidden') { if (autoGuardarFicha && document.getElementById('ficha').classList.contains('abierta')) autoGuardarFicha(); return; }
+  enviarCola();
   setTimeout(avisoBorrador, 300);
 });
 function arrancar() {
   desbloqueado = true; marcarActivo();
   verHoy();   // Hoy es el inicio; Cartera la abrís vos cuando la necesitás
-  setTimeout(avisoBorrador, 800);
+  setTimeout(avisoBorrador, 800); enviarCola();   // lo que quedó sin mandar la última vez
   const id = sessionStorage.getItem('crm_vista');
   if (id) abrir(id, sessionStorage.getItem('crm_seg') || '').catch(() => sessionStorage.removeItem('crm_vista'));
 }
