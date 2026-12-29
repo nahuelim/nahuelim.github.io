@@ -592,8 +592,8 @@
 <div id="cargando">Cargando</div>
 
 <script>
-const VERSION = '73';
-const COMPILACION = '73';   // cambia con cada ajuste de la app (sin cambiar Code.gs): se ve en Ajustes                               // tiene que coincidir con VERSION en Code.gs
+const VERSION = '74';
+const COMPILACION = '74';   // cambia con cada ajuste de la app (sin cambiar Code.gs): se ve en Ajustes                               // tiene que coincidir con VERSION en Code.gs
 const waUrl = (tel, texto) => 'https://wa.me/' + tel + (texto ? '?text=' + encodeURIComponent(texto) : '');   // abre la app de WhatsApp instalada
 const BLOQUEO_MIN = 60;                            // minutos en segundo plano antes de pedir Face ID de nuevo
 const LS = { url:'crm_url', key:'crm_key', cred:'crm_cred' };
@@ -1462,7 +1462,7 @@ function pintarHoy(r, viejo) {
   // Notas sueltas: lo que anotaste con el atajo y todavía no asignaste a nadie (se ordena acá; + para anotar)
   const cuerpoNotas = el('div');
   const notas = el('details', { cls:'blk' + (r.paraOrdenar ? '' : ' vacio'), id:'sec-notas' },
-    el('summary', {}, el('div', { cls:'bloque' }, el('h3', {}, 'Notas sueltas'), r.paraOrdenar ? el('span', { cls:'c' }, r.paraOrdenar) : '', el('small', {}, 'del atajo, sin asignar'))), cuerpoNotas);
+    el('summary', {}, el('div', { cls:'bloque' }, el('h3', {}, 'Notas sueltas'), r.paraOrdenar ? el('span', { cls:'c' }, r.paraOrdenar) : '', el('small', {}, 'del atajo y de tu agenda'))), cuerpoNotas);
   const montarNotas = () => { if (!cuerpoNotas.childNodes.length) paraOrdenar(cuerpoNotas, () => { clearTimeout(recargaHoy); recargaHoy = setTimeout(() => { if (document.getElementById('tHoy').classList.contains('on')) verHoy(); }, 4000); }); };
   notas.addEventListener('toggle', () => { estado.abiertos.notas = notas.open; guardarEstado(); if (notas.open) montarNotas(); });
   if (estado.abiertos.notas) { notas.open = true; montarNotas(); }
@@ -1686,7 +1686,7 @@ function paraOrdenar(caja, alCambiar) {
           const xs = contactos.filter(k => nrm(k.nombre) === nrm(nom));
           if (xs.length === 1) c = xs[0]; else return toast('Elegí la persona de la lista (o "+ Crear contacto nuevo")', true);
         }
-        Object.assign(x, { id: c ? c.id : '', nombre: c ? c.nombre : '', candidatos: [], alternativas: [], nuevo: nom && !c ? { nombre: nom, vende: false } : null,
+        Object.assign(x, { id: c ? c.id : '', nombre: c ? c.nombre : '', candidatos: [], alternativas: [], nuevo: nom && !c ? { nombre: nom, vende: false, tel: (x.nuevo || {}).tel } : null,
           nota: nota.value.trim(), paso: paso.value.trim(), fecha: fecha.value, hora: hora.value });
         if (!x.id && !x.nuevo && !x.paso && x.nota) { x.paso = x.nota; x.nota = ''; }
         pintar();
@@ -1707,7 +1707,7 @@ function paraOrdenar(caja, alCambiar) {
   };
   const crearContacto = x => {
     const nombre = el('input', { value: x.nuevo.nombre });
-    const tel = el('input', { type:'tel', inputmode:'tel', placeholder:'Buscando en tus contactos de Google…' });
+    const tel = el('input', { type:'tel', inputmode:'tel', value: x.nuevo.tel || '', placeholder:'Buscando en tus contactos de Google…' });
     const sug = el('div', { cls:'bt' });
     const fuente = select(FUENTES, 'Conocido');
     const rol = select(['VENDEDOR','COMPRADOR','AMBOS',''], x.nuevo.vende ? 'VENDEDOR' : '', ['Vende','Compra','Vende y compra','—']);
@@ -1724,7 +1724,7 @@ function paraOrdenar(caja, alCambiar) {
       el('button', { cls:'btn ancho', onclick: () => fondo.remove() }, 'Cancelar')));
     document.body.append(fondo);
     // Si está agendado en tu teléfono (Contactos de Google), completa el número
-    api('api_telGoogle', x.nuevo.nombre).then(xs => {
+    if (!x.nuevo.tel) api('api_telGoogle', x.nuevo.nombre).then(xs => {
       tel.placeholder = xs.length ? 'Elegí abajo o escribilo' : 'No lo encontré en tus contactos: escribilo o pegalo';
       if (xs.length === 1 && !tel.value) tel.value = xs[0].tel;
       if (xs.length) sug.replaceChildren(...xs.map(o => el('button', { cls:'btn', type:'button', onclick: () => { tel.value = o.tel; if (!nombre.value.trim()) nombre.value = o.nombre; } }, o.nombre + ' · ' + o.tel)));
