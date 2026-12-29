@@ -375,6 +375,8 @@
   .match.gris { color:var(--gris); }
   .match a { color:var(--azul); font-weight:600; white-space:nowrap; }
   .match.col { flex-direction:column; align-items:stretch; gap:4px; }
+  .inmo { font-size:13px; color:var(--gris); } .inmo b.si { color:var(--azul); } .inmo b.no { color:var(--alerta); } .inmo a { color:var(--azul); font-weight:600; }
+  .inmo-ed { display:flex; flex-direction:column; gap:8px; max-width:360px; padding:10px; border:1px solid var(--linea); border-radius:10px; } .inmo-ed label { display:flex; gap:8px; align-items:center; margin:0; } .inmo-ed [type=checkbox] { width:auto; } .inmo-ed .fila { display:flex; gap:8px; }
   .match .vista { font-size:13px; } .match .vista.si { color:var(--azul); font-weight:600; }
   .match .lk { display:flex; flex-wrap:wrap; gap:6px 16px; font-size:14px; } .match .lk a.rojo { color:var(--alerta); }
   .actual { font-size:14px; color:var(--gris); margin-bottom:8px; }
@@ -595,8 +597,8 @@
 <div id="cargando">Cargando</div>
 
 <script>
-const VERSION = '77';
-const COMPILACION = '77';   // cambia con cada ajuste de la app (sin cambiar Code.gs): se ve en Ajustes                               // tiene que coincidir con VERSION en Code.gs
+const VERSION = '78';
+const COMPILACION = '78';   // cambia con cada ajuste de la app (sin cambiar Code.gs): se ve en Ajustes                               // tiene que coincidir con VERSION en Code.gs
 const waUrl = (tel, texto) => 'https://wa.me/' + tel + (texto ? '?text=' + encodeURIComponent(texto) : '');   // abre la app de WhatsApp instalada
 const BLOQUEO_MIN = 60;                            // minutos en segundo plano antes de pedir Face ID de nuevo
 const LS = { url:'crm_url', key:'crm_key', cred:'crm_cred' };
@@ -734,6 +736,37 @@ async function pedir(fn, args, callado, deCola) {
     if (!callado && --pendientes <= 0) { pendientes = 0; document.getElementById('cargando').style.display = 'none'; }
   }
 }
+// Qué comparte la inmobiliaria de una ficha: se ve y se anota ahí mismo. Al guardar se actualizan todas las de esa oficina.
+const comisionTxt = c => c.comparte === 'si' ? 'Comparte ' + String(c.pct).replace('.', ',') + '%' : c.comparte === 'no' ? 'No comparte' : 'Comisión sin averiguar';
+function lineaInmo(m) {
+  const caja = el('div', { cls:'inmo' }); let c = m.comision;
+  const pintar = () => { m.comision = c;
+    caja.replaceChildren(el('span', {}, c.oficina || 'Inmobiliaria sin nombre'), ' · ', el('b', { cls: c.comparte || '', title: [c.contacto && 'Hablé con ' + c.contacto, c.fecha].filter(Boolean).join(' · ') }, comisionTxt(c) + (c.solo ? ' (solo esta)' : '')), ' ',
+      el('a', { href:'#', onclick: e => { e.preventDefault(); editar(); } }, c.comparte ? 'Cambiar' : 'Anotar')); };
+  caja.alGuardar = (r, link) => { if (link ? link === m.link : r.clave && r.clave === c.clave && !c.solo) { c = { ...r, oficina: c.oficina }; pintar(); } };
+  const editar = () => {
+    const fijo = c.comparte === 'si' && ![1, 1.5, 2].includes(c.pct);
+    const que = select(['', 'NO', '1', '1.5', '2', 'OTRO'], c.comparte === 'no' ? 'NO' : fijo ? 'OTRO' : c.pct ? String(c.pct) : '', ['Sin averiguar', 'No comparte', '1%', '1,5%', '2%', 'Otro…']);
+    const otro = el('input', { inputmode:'decimal', placeholder:'Ej.: 3,5', 'aria-label':'Porcentaje que comparte' }); otro.value = fijo ? String(c.pct).replace('.', ',') : '';
+    const con = el('input', { placeholder:'Con quién hablé (opcional)', 'aria-label':'Con quién hablé' }); con.value = c.contacto || '';
+    const solo = el('input', { type:'checkbox' }); solo.checked = c.solo || !c.clave; solo.disabled = !c.clave;
+    que.setAttribute('aria-label', 'Cuánto comparte'); const ver = () => { otro.style.display = que.value === 'OTRO' ? '' : 'none'; }; ver();
+    que.onchange = () => { ver(); if (que.value === 'OTRO') otro.focus(); };
+    const guardar = el('button', { cls:'btn pri', type:'button', onclick: async () => {
+      const pct = que.value === 'OTRO' ? Number(otro.value.replace('%', '').replace(',', '.').trim()) : Number(que.value) || 0;
+      if (que.value === 'OTRO' && !(pct > 0 && pct <= 10)) { toast('Poné un porcentaje, por ejemplo 3 o 3,5', true); return otro.focus(); }
+      const link = solo.checked ? m.link : ''; guardar.disabled = true;
+      try { const r = await api('api_inmobiliaria', c.oficina, link, que.value === 'NO' ? 'NO' : que.value ? 'SI' : '', pct, con.value);
+        if (!link) c.solo = false;   // la de la oficina pasa a valer también acá
+        pintar(); document.querySelectorAll('.inmo').forEach(x => x.alGuardar(r, link)); toast('Guardado: ' + comisionTxt(r)); }
+      catch (e) { guardar.disabled = false; }
+    } }, 'Guardar');
+    caja.replaceChildren(el('div', { cls:'inmo-ed' }, el('b', {}, c.oficina || 'Inmobiliaria sin nombre'), que, otro, con,
+      el('label', {}, solo, ' Solo para esta propiedad'), el('div', { cls:'fila' }, guardar, el('button', { cls:'btn', type:'button', onclick: pintar }, 'Cancelar')))); que.focus();
+  };
+  pintar(); return caja;
+}
+
 function select(opciones, valor, etiquetas) {
   const ops = opciones.includes(valor) || !valor ? opciones : [...opciones, valor];   // no perder valores viejos
   const s = el('select');
@@ -1027,7 +1060,7 @@ function opcionesEnFila(x, card) {
     const tarjeta = m => {
       const chk = el('input', { type:'checkbox' }); chk.checked = elegidas.has(m);
       const p = el('label', { cls:'prop' + (chk.checked ? ' on' : '') }, chk, el('div', {}, m.texto,
-        el('div', { cls:'lk' }, el('a', { href:m.link, target:'_blank', rel:'noopener' }, 'Mía ↗'), m.og ? el('a', { href:m.og, target:'_blank', rel:'noopener' }, 'Original ↗') : '')));
+        el('div', { cls:'lk' }, el('a', { href:m.link, target:'_blank', rel:'noopener' }, 'Mía ↗'), m.og ? el('a', { href:m.og, target:'_blank', rel:'noopener' }, 'Original ↗') : ''), m.comision ? lineaInmo(m) : ''));
       chk.onchange = () => { chk.checked ? elegidas.add(m) : elegidas.delete(m); p.classList.toggle('on', chk.checked); armar(); };
       return p;
     };
@@ -2278,7 +2311,7 @@ function dibujarFicha(id, seg, r) {
       if (!confirm('¿Ya no está publicada? Deja de aparecer como match para TODOS tus clientes.')) return;
       await api('api_fichaBaja', m.link); toast('Listo: esa ficha ya no aparece'); reabrir();
     }}, 'No publicada'));
-  const filaMatch = m => { if (m.link) { const f = el('div', { cls:'match col' + (m.enviada ? ' gris' : '') }, el('div', {}, m.texto), m.vista ? el('div', { cls:'vista' + (m.vista.veces ? ' si' : '') }, m.vista.veces ? 'La vio ' + (m.vista.veces === 1 ? '1 vez' : m.vista.veces + ' veces') + ' · última ' + m.vista.ultima : 'No consta que la haya abierto') : ''); f.append(lkFicha(m, f)); return f; }
+  const filaMatch = m => { if (m.link) { const f = el('div', { cls:'match col' + (m.enviada ? ' gris' : '') }, el('div', {}, m.texto), m.vista ? el('div', { cls:'vista' + (m.vista.veces ? ' si' : '') }, m.vista.veces ? 'La vio ' + (m.vista.veces === 1 ? '1 vez' : m.vista.veces + ' veces') + ' · última ' + m.vista.ultima : 'No consta que la haya abierto') : '', m.comision ? lineaInmo(m) : ''); f.append(lkFicha(m, f)); return f; }
     return el('div', { cls:'match' + (m.enviada ? ' gris' : '') }, el('div', { style:'flex:1' }, m.texto), m.id ? el('a', { href:'#', onclick: e => { e.preventDefault(); abrir(m.id, 'contacto'); } }, 'Abrir') : ''); };
   const mCompra = r.matches.filter(m => m.tipo !== 'Comprador' && !m.enviada && !m.oculta), mEnviadas = r.matches.filter(m => m.enviada && !m.oculta),
     mOcultas = r.matches.filter(m => m.oculta), mVenta = r.matches.filter(m => m.tipo === 'Comprador');
@@ -2629,7 +2662,7 @@ function dibujarFicha(id, seg, r) {
       chk.onchange = () => chk.checked ? marcados.add(m) : marcados.delete(m);
       const fila = el('div', { cls:'match col' },
         el('label', { style:'display:flex;gap:8px;align-items:flex-start;margin:0;font-size:14px;color:var(--tinta)' }, chk, el('span', {}, m.texto)));
-      if (m.link) { fila.alOcultar = () => marcados.delete(m); fila.append(lkFicha(m, fila)); }
+      if (m.link) { fila.alOcultar = () => marcados.delete(m); if (m.comision) fila.append(lineaInmo(m)); fila.append(lkFicha(m, fila)); }
       else if (m.id) fila.append(el('div', { cls:'lk' }, el('a', { href:'#', onclick: e => { e.preventDefault(); abrir(m.id, 'contacto'); } }, 'Abrir')));
       return fila;
     };

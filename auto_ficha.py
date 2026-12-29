@@ -501,6 +501,9 @@ HTML = r"""<!DOCTYPE html>
     </div>
 
     <hr class="sep">
+    <label>Inmobiliaria y qué comparte (solo lo ves vos)</label>
+    <div id="f-inmo" style="margin-bottom:16px"></div>
+
     <label for="f-cli">Clientes (opcional)</label>
     <div id="f-clientes" style="margin-bottom:16px"></div>
 
@@ -596,7 +599,8 @@ function mostrarFormulario(d) {
   if (d.descripcion) document.getElementById('f-descripcion').value = d.descripcion;
   mostrarLimpieza(d.desc_sacado || [], d.desc_original || '');
   if (d.video) document.getElementById('f-video').value = d.video;
-  window.scrapedInmo = d.inmobiliaria || '';
+  window.fichaInmo = { inmobiliaria: d.inmobiliaria || '' };
+  document.getElementById('f-inmo').replaceChildren(campoInmo(window.fichaInmo));
   window.scrapedWa = d.whatsapp_publicador || '';
 
   // Badges
@@ -733,7 +737,7 @@ async function generarFicha(modo = 'auto') {
     ].filter(b => b.trim()),
     descripcion: document.getElementById('f-descripcion').value,
     video: document.getElementById('f-video').value,
-    inmobiliaria: window.scrapedInmo || '',
+    inmobiliaria: (window.fichaInmo || {}).inmobiliaria || '',
     whatsapp_publicador: window.scrapedWa || '',
     fotos: fotos,
     clientes: cliFicha.nombres(),
@@ -956,6 +960,33 @@ async function leerUna(x) {
 }
 const falta = x => x.ya ? '' : !x.d ? 'los datos' : [!String(x.d.direccion || '').trim() && 'dirección', !String(x.d.barrio || '').trim() && 'barrio', !(x.d.fotos || []).length && x.d.portal !== 'c21' && 'fotos'].filter(Boolean).join(' y ');
 
+// Inmobiliaria de cada aviso y qué comparte: lo que se guarda vale para todas las fichas de esa oficina (y se ve en el CRM)
+const yaInmo = {};
+function campoInmo(d, fija) {
+  const nom = h('input', { type:'text', value: d.inmobiliaria || '', disabled: !!fija, placeholder:'Inmobiliaria y oficina', 'aria-label':'Inmobiliaria y oficina' });
+  const que = h('select', { 'aria-label':'Cuánto comparte' }, ...[['', 'Sin averiguar'], ['NO', 'No comparte'], ['1', '1%'], ['1.5', '1,5%'], ['2', '2%'], ['OTRO', 'Otro…']].map(([v, t]) => h('option', { value: v }, t)));
+  const otro = h('input', { type:'text', inputMode:'decimal', placeholder:'Ej.: 3,5', 'aria-label':'Porcentaje que comparte' }), con = h('input', { type:'text', placeholder:'Con quién hablé (opcional)', 'aria-label':'Con quién hablé' });
+  const nota = h('span', { className:'field-hint', role:'status', style:'flex:1 1 100%' }), ver = () => { otro.style.display = que.value === 'OTRO' ? '' : 'none'; };
+  const poner = c => { que.value = c.comparte === 'no' ? 'NO' : !c.pct ? '' : [1, 1.5, 2].includes(c.pct) ? String(c.pct) : 'OTRO'; otro.value = que.value === 'OTRO' ? String(c.pct).replace('.', ',') : ''; con.value = c.contacto || ''; nota.textContent = c.fecha ? 'Averiguado el ' + c.fecha : ''; ver(); };
+  const buscar = async () => { const n = nom.value.trim(); d.inmobiliaria = n; poner({}); if (!n) return;
+    try { const c = await (yaInmo[n] = yaInmo[n] || post('/inmobiliaria', { nombre: n })); if (nom.value.trim() === n && !que.value) poner(c); } catch (e) { delete yaInmo[n]; nota.textContent = 'No pude leer qué comparte.'; } };
+  const guardar = h('button', { type:'button', className:'btn btn-sm btn-outline', onclick: async () => {
+    const n = nom.value.trim(), pct = que.value === 'OTRO' ? Number(otro.value.replace('%', '').replace(',', '.').trim()) : Number(que.value) || 0;
+    if (!n) { nota.textContent = 'Falta la inmobiliaria.'; return nom.focus(); }
+    if (que.value === 'OTRO' && !(pct > 0 && pct <= 10)) { nota.textContent = 'Poné un porcentaje, por ejemplo 3 o 3,5.'; return otro.focus(); }
+    guardar.disabled = true;
+    try { const c = await post('/inmobiliaria', { nombre: n, guardar: true, comparte: que.value === 'NO' ? 'NO' : que.value ? 'SI' : '', pct, contacto: con.value.trim() });
+      if (c.error) nota.textContent = c.error; else { Object.keys(yaInmo).forEach(k => delete yaInmo[k]); document.querySelectorAll('.inmo').forEach(x => x !== caja && x.releer(c.clave)); nota.textContent = '✓ Guardado para todas las de esta oficina.'; caja.clave = c.clave; } }
+    catch (e) { nota.textContent = 'No se guardó: no hay conexión con el generador.'; }
+    guardar.disabled = false;
+  } }, 'Guardar');
+  const caja = h('div', { className:'inmo', style:'display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px' }, nom, que, otro, con, guardar, nota);
+  nom.style.flex = '2 1 200px'; que.style.cssText = 'flex:1 1 130px;width:auto'; otro.style.cssText = 'flex:0 1 90px'; con.style.flex = '1 1 180px';
+  caja.releer = () => { if (!con.matches(':focus') && !otro.matches(':focus')) buscar(); };
+  nom.addEventListener('change', buscar); que.addEventListener('change', () => { ver(); if (que.value === 'OTRO') otro.focus(); }); ver(); buscar();
+  return caja;
+}
+
 function tarjetaTanda(x) {
   const d = x.d || {}, fija = x.ya || ['hecha', 'generando'].includes(x.estado);
   const campo = (k, t, ancho) => h('label', { style:'flex:1 1 ' + ancho + 'px;margin:0' }, t, h('input', { type:'text', value: d[k] || '', disabled: !!fija, onchange: e => { const antes = falta(x); d[k] = e.target.value.trim(); const m = x.estado === 'mapa'; if (m) { x.estado = 'listo'; x.modo = 'auto'; } if (m || antes !== falta(x)) pintarTanda(); } }));
@@ -973,6 +1004,7 @@ function tarjetaTanda(x) {
     x.estado === 'mapa' ? h('iframe', { src:'https://maps.google.com/maps?q=' + Number(x.mapa.lat) + ',' + Number(x.mapa.lng) + '&z=17&output=embed', title:'Mapa', style:'width:100%;height:200px;border:0;border-radius:8px;margin-top:8px' }) : '',
     x.d && !x.ya ? h('details', { open: !!x.abierta, ontoggle: e => x.abierta = e.target.open, style:'margin-top:8px;font-size:13px' }, h('summary', { style:'cursor:pointer' }, 'Descripción'),
       h('textarea', { value: d.descripcion || '', disabled: !!fija, style:'min-height:140px;font-size:13px;margin-top:6px', onchange: e => d.descripcion = e.target.value })) : '',
+    x.d ? (x.inmo && x.inmoDe === x.d ? x.inmo : (x.inmoDe = x.d, x.inmo = campoInmo(x.d, x.ya))) : '',
     x.d && cliTanda.lista().length ? h('div', { style:'display:flex;flex-wrap:wrap;gap:12px;margin-top:10px' }, ...cliTanda.lista().map(n => h('label', { style:'display:flex;gap:6px;align-items:center;margin:0;font-size:13px;text-transform:none;letter-spacing:0' },
       h('input', { type:'checkbox', checked: !x.sin.has(n), disabled: ['hecha', 'generando'].includes(x.estado), style:'width:auto', onchange: e => { e.target.checked ? x.sin.delete(n) : x.sin.add(n); } }), n))) : '',
     h('div', { style:'display:flex;flex-wrap:wrap;gap:8px;margin-top:10px' },
@@ -1189,12 +1221,12 @@ def extraer_zonaprop(url: str) -> dict:
         datos['tags'] = ''
 
     # Inmobiliaria/publisher
-    pub_m = re.search(r"'publisher'\s*:\s*\{[^}]*'name'\s*:\s*'([^']+)'", raw)
+    pub_m = re.search(r"'publisher'\s*:\s*\{[^}]*?'name'\s*:\s*'((?:\\.|[^'\\])+)'", raw)
     if not pub_m:
         pub_m = re.search(r'"realEstateAgency"\s*:\s*\{[^}]*"name"\s*:\s*"([^"]+)"', raw)
     if not pub_m:
         pub_m = re.search(r'"advertiser"\s*:\s*\{[^}]*"name"\s*:\s*"([^"]+)"', raw)
-    datos['inmobiliaria'] = pub_m.group(1).strip() if pub_m else ''
+    datos['inmobiliaria'] = re.sub(r'\\(.)', r'\1', pub_m.group(1)).strip() if pub_m else ''   # viene escapado: D\'Adam
 
     # WhatsApp / teléfono — fallback chain
     wa_m = re.search(r"'whatsApp'\s*:\s*'([^']+)'", raw)
@@ -1961,13 +1993,12 @@ def clave_url(u: str) -> str:
 
 
 # "Selección para Ana": el nombre viaja en el link (?para=Ana) y nunca se guarda en la ficha, que es pública.
-# &v=código avisa al CRM que se abrió (y lo dice al pie). En los navegadores donde usás el CRM no cuenta: comparten localStorage.
+# &v=código avisa al CRM que se abrió. En los navegadores donde usás el CRM no cuenta: comparten localStorage.
 # La dirección es una publicación aparte del mismo script: se puede apagar sin tocar la del CRM.
 VISTAS_URL = 'https://script.google.com/macros/s/AKfycbxaK0oNcRelYYy1cg_nqSX6n2-oodE_s-3A4vc8-hoNk9lp0QuHe0FHMiyL6qoABYhFVg/exec'
 PARA_JS = """<script id="para-cliente">
 (function(){const q=new URLSearchParams(location.search),v=q.get('v')||'',n=(q.get('para')||'').trim();
 if(/^[a-z]{10}$/.test(v)){
-const p=document.createElement('p');p.textContent='Este link registra si fue abierto.';p.style.cssText='font-size:12px;margin-top:12px;text-align:center';(document.querySelector('footer')||document.body).append(p);
 let mia=false;try{mia=!!localStorage.getItem('crm_key')}catch(e){}
 const avisar=()=>{if(document.visibilityState!=='visible')return;document.removeEventListener('visibilitychange',avisar);navigator.sendBeacon('VISTAS_URL',JSON.stringify({v:v}))};
 if(!mia){document.addEventListener('visibilitychange',avisar);avisar()}}
@@ -2039,6 +2070,7 @@ def agregar_ficha_a_sheets(d: dict, link_nl: str, link_og: str, ficha_id: str):
         apto_credito = 'SI' if (any('apto cr' in b for b in badges_lower) or
                                 any(k in descripcion_lower for k in credito_keywords)) else 'NO'
 
+        tel = str(d.get('whatsapp_publicador') or '').strip().lstrip('+=')   # con "+" adelante la planilla lo toma como cuenta
         fila = [
             fecha,                   # FECHA
             d.get('direccion', ''),  # DIRECCIÓN
@@ -2056,7 +2088,7 @@ def agregar_ficha_a_sheets(d: dict, link_nl: str, link_og: str, ficha_id: str):
             '',                      # COMENTARIOS
             ficha_id,                # ID
             d.get('inmobiliaria', ''),         # INMOBILIARIA
-            d.get('whatsapp_publicador', ''),   # WHATSAPP/TEL PUBLICADOR
+            tel if len(re.sub(r'\D', '', tel)) >= 8 else '',   # WHATSAPP/TEL PUBLICADOR (Zonaprop a veces da solo "+5491")
         ]
 
         print(f'[Sheets] Fila a escribir: {fila}', flush=True)
@@ -2259,6 +2291,55 @@ def clientes():
     return jsonify(sorted(out.values(), key=lambda x: slugify(x['nombre'])))
 
 
+CAB_INMO = ['OFICINA', 'COMPARTE', '%', 'HABLE CON', 'AVERIGUADO', 'SOLO ESTA FICHA']
+
+def clave_inmo(nombre: str) -> str:
+    """Igual que inmoN_ del CRM: "C21 X" = "Century 21 X", y sin matrículas."""
+    import unicodedata
+    s = ''.join(c for c in unicodedata.normalize('NFD', str(nombre or '').lower()) if not unicodedata.combining(c)).strip()
+    s = re.sub(r'\s*[-–]?\s*\b(c\.?u\.?c\.?i\.?c\.?b\.?a|cmcp[a-z]+|cpi|c\.?s\.?i)\b\W*\d.*$', '', s)
+    return re.sub(r'^c21', 'century21', re.sub(r'[^a-z0-9]+', '', s))
+
+
+@app.route('/inmobiliaria', methods=['POST'])
+def inmobiliaria():
+    """Qué comparte una oficina (pestaña INMOBILIARIAS, la misma que usa el CRM). Con guardar=True lo anota."""
+    d = request.get_json()
+    limpio = lambda x: str(x or '').strip()[:120].lstrip('=+-@')
+    nombre = limpio(d.get('nombre')); k = clave_inmo(nombre)
+    if not k:
+        return jsonify({'error': 'Falta la inmobiliaria.'}), 400
+    try:
+        ws = abrir_hoja('INMOBILIARIAS')
+    except RuntimeError:
+        ws = None
+    filas = ws.get_all_values() if ws else []
+    n = next((i for i, f in enumerate(filas) if i and clave_inmo(f[0]) == k and not (f + [''] * 6)[5]), 0)
+    if d.get('guardar'):
+        com, pct = d.get('comparte'), d.get('pct') or 0
+        if com not in ('', 'SI', 'NO') or (com == 'SI' and not (isinstance(pct, (int, float)) and 0 < pct <= 10)):
+            return jsonify({'error': 'Poné cuánto comparte (hasta 10%).'}), 400
+        if not ws:
+            ws = abrir_hoja('FICHAS', 'Fichas').spreadsheet.add_worksheet('INMOBILIARIAS', rows=1, cols=6)
+            ws.append_row(CAB_INMO)
+        fila = [nombre, com, pct if com == 'SI' else '', limpio(d.get('contacto')), _datetime.now().strftime('%d/%m/%Y'), '']
+        if n:
+            ws.update(range_name=f'A{n + 1}:F{n + 1}', values=[fila], value_input_option='RAW')
+        else:
+            ws.append_row(fila, value_input_option='RAW')
+        f = [str(x) for x in fila]
+    else:
+        f = (filas[n] + [''] * 6)[:6] if n else [''] * 6
+    com = clave_inmo(f[1])   # "Sí" = "si"
+    try:
+        pct = float(f[2].replace('%', '').replace(',', '.').strip() or 0) if com == 'si' else 0
+    except ValueError:
+        pct = 0
+    if 0 < pct < 0.2:   # 1,5% escrito a mano con formato de número
+        pct = round(pct * 100, 2)
+    return jsonify({'clave': k, 'comparte': com if com in ('si', 'no') else '', 'pct': pct, 'contacto': f[3], 'fecha': f[4]})
+
+
 @app.route('/existentes', methods=['POST'])
 def existentes():
     """Avisos que ya tienen ficha: {link pedido: datos de la ficha}. Si hay varias del mismo aviso, vale la última."""
@@ -2270,7 +2351,7 @@ def existentes():
         u = pedidas.get(clave_url(val(f, 'LINK OG')))
         if u and val(f, 'LINK NL'):
             out[u] = {'link': val(f, 'LINK NL'), 'fecha': val(f, 'FECHA'), 'tipo': val(f, 'TIPO'), 'ambientes': val(f, 'AMB'), 'direccion': val(f, 'DIRECCIÓN'),
-                      'barrio': val(f, 'BARRIO'), 'precio': 'USD ' + val(f, 'PRECIO USD') if val(f, 'PRECIO USD') else '', 'clientes': val(f, 'CLIENTE')}
+                      'barrio': val(f, 'BARRIO'), 'precio': 'USD ' + val(f, 'PRECIO USD') if val(f, 'PRECIO USD') else '', 'clientes': val(f, 'CLIENTE'), 'inmobiliaria': val(f, 'INMOBILIARIA')}
     return jsonify(out)
 
 
