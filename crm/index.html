@@ -170,6 +170,7 @@
   .t .sug { font-size:14px; color:var(--azul); margin-top:2px; }
   .t .nota1 { font-size:14px; color:var(--gris); margin-top:6px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-style:italic; }
   .t .acc { display:flex; gap:8px; margin-top:12px; }
+  .t.retomar { cursor:default; display:flex; flex-direction:column; gap:8px; background:#EDF3FE; } .t.retomar .dato { margin:0; } .t.retomar .chips { display:flex; flex-wrap:wrap; gap:8px; }
   .t .acc.lead .btn:not(.ico) { white-space:nowrap; padding-left:6px; padding-right:6px; }
   .t .acc .btn { flex:1; min-height:48px; font-weight:600; font-size:14px; }
   .btn.ico, .t .acc .btn.ico, .fila > .btn.ico { flex:0 0 52px; padding:0; }
@@ -562,6 +563,7 @@
     .pl select { margin-left:-6px; } .pl .tenue { padding-left:0; }
     /* Lo que no es una fila de la planilla (tareas, visitas, saludos): botones del tamaño del texto, no de toda la pantalla */
     #lista .t:not(.pl) .acc { justify-content:flex-end; } #lista .t:not(.pl) .acc .btn:not(.ico) { flex:0 0 auto; min-height:38px; padding:0 16px; }
+    #lista .t.retomar { flex-flow:row wrap; align-items:center; gap:12px; margin:0; padding:10px 16px 10px 35px; border:0; border-top:1px solid var(--linea); border-radius:0; } #lista .t.retomar input { width:230px; } #lista .t.retomar .btn { width:auto; }
     #lista .t.tarea { display:flex; align-items:center; gap:16px; margin:0; padding:12px 16px 12px 35px; border:0; border-top:1px solid var(--linea); border-radius:0; box-shadow:none; }
     #lista .t.tarea .f1 { order:0; } #lista .t.tarea .f1 .dias { display:none; } #lista .t.tarea .nom { font-size:14px; } #lista .t.tarea .dato { flex:1; margin:0; } #lista .t.tarea.urge .dato { color:var(--alerta); } #lista .t.tarea .acc { margin:0; }
     .pl .acc { flex-wrap:nowrap; gap:2px; } .pl .acc .btn:not(.ico) { padding:0 10px; }
@@ -592,8 +594,8 @@
 <div id="cargando">Cargando</div>
 
 <script>
-const VERSION = '74';
-const COMPILACION = '74';   // cambia con cada ajuste de la app (sin cambiar Code.gs): se ve en Ajustes                               // tiene que coincidir con VERSION en Code.gs
+const VERSION = '75';
+const COMPILACION = '75';   // cambia con cada ajuste de la app (sin cambiar Code.gs): se ve en Ajustes                               // tiene que coincidir con VERSION en Code.gs
 const waUrl = (tel, texto) => 'https://wa.me/' + tel + (texto ? '?text=' + encodeURIComponent(texto) : '');   // abre la app de WhatsApp instalada
 const BLOQUEO_MIN = 60;                            // minutos en segundo plano antes de pedir Face ID de nuevo
 const LS = { url:'crm_url', key:'crm_key', cred:'crm_cred' };
@@ -1049,7 +1051,7 @@ function opcionesEnFila(x, card) {
 const colas = {};
 const enCola = (id, fn) => { ultimaEdicion = Date.now(); return (colas[id] = (colas[id] || Promise.resolve()).catch(() => {}).then(fn)); };
 let ultimaEdicion = 0;
-const abiertoEnLista = () => !!document.querySelector('#lista .editor, #lista .inline, #lista .sel:checked');   // tampoco con gente seleccionada   // no redibujar con algo a medio escribir
+const abiertoEnLista = () => !!document.querySelector('#lista .editor, #lista .inline, #lista .retomar, #lista .sel:checked');   // tampoco con gente seleccionada   // no redibujar con algo a medio escribir
 document.addEventListener('mousedown', e => document.querySelectorAll('#lista .editor').forEach(ed => { if (!ed.contains(e.target)) ed.remove(); }));
 const ddmm = d => String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0');
 function cuandoTxt(iso) {
@@ -1405,16 +1407,39 @@ function pintarHoy(r, viejo) {
        el('button', { cls:'btn', onclick: marcar(x, 'SIN_RESPUESTA', 'Te lo vuelvo a mostrar') }, 'Todavía no')]
     : [esEscritorio() ? bRegistrar(x, 'Respondió', true) : el('button', { cls:'btn pri', onclick: () => { sessionStorage.setItem('crm_respondio', x.id); abrir(x.id, 'contacto'); } }, 'Respondió'),
        el('button', { cls:'btn', onclick: marcar(x, 'SIN_RESPUESTA', x.cadencia ? 'Sigue su cadencia' : 'Vuelve mañana para el seguimiento') }, 'Todavía no')] });
-  // Compró o vendió con vos y no tiene otra operación abierta: no hay que seguirlo, el ✓ lo saca de Hoy
+  // Compró o vendió con vos y no tiene otra operación abierta: no hay que seguirlo, el ✓ no pregunta nada
   const yaCerro = x => (x.estado === 'CLIENTE' || x.eC === 'CERRADA' || x.eV === 'VENDIDA') && ['', 'CERRADA'].includes(x.eC || '') && ['', 'VENDIDA'].includes(x.eV || '');
+  // ✓ en todas las personas de Para hoy: ya lo hice. Queda en el historial, sale de Hoy y pregunta cuándo retomarlo. Sin respuesta (20 s) = Seguimiento: lo calcula el CRM desde mañana.
+  const conListo = (row, x) => {
+    const acc = row.querySelector('.acc'), nombre = String(x.nombre).split(' - ')[0];
+    if (!acc || !x.id) return row;
+    acc.append(el('button', { cls:'btn ico', icon:'ok', title:'Ya lo hice', 'aria-label':'Ya lo hice', onclick: e => {
+      e.stopPropagation();
+      const visita = x._t === 'visita', pedido = enCola(x.id, () => visita ? api('api_accion', x.id, 'AVISO', x.clave, '') : api('api_accion', x.id, 'LISTO', '', x._t === 'paso' ? '' : x.jugada || x.porque || ''));
+      if (visita || yaCerro(x)) {
+        document.querySelectorAll('#lista .t').forEach(t => { if (t.dataset.id === String(x.id)) sacarDeHoy(t, x.id); });
+        return guardarPorDetras(pedido, 'Listo, salió de Hoy');
+      }
+      const que = el('input', { placeholder:'¿Qué sigue? (opcional)', 'aria-label':'Qué sigue' }), fecha = el('input', { type:'date', 'aria-label':'Fecha', min: isoLocal(new Date()), style:'display:none' });
+      const elegir = f => { q.remove(); if (!f) return toast('Lo retoma el CRM');
+        tocado(x.id); guardarPorDetras(enCola(x.id, () => api('api_accion', x.id, 'PROXIMO', f + '||', que.value.trim() || 'Seguimiento')), 'Próximo paso: ' + cuandoTxt(f).toLowerCase()); };
+      const mas = n => { const d = new Date(); if (d.getHours() < 4) d.setDate(d.getDate() - 1); d.setDate(d.getDate() + n); return isoLocal(d); };
+      const guardarFecha = el('button', { cls:'btn pri', style:'display:none', onclick: () => fecha.value >= fecha.min ? elegir(fecha.value) : toast('Elegí una fecha de hoy en adelante', true) }, 'Guardar');
+      const q = el('div', { cls:'t retomar' }, el('div', { cls:'nom' }, 'Hecho: ' + nombre), el('div', { cls:'dato' }, '¿Cuándo lo retomás?'), que,
+        chipsUno(['Hoy', 'Mañana', 'Fecha…', 'Seguimiento'], '', t => { if (t !== 'Fecha…') return elegir(t === 'Hoy' ? mas(0) : t === 'Mañana' ? mas(1) : '');
+          fecha.style.display = guardarFecha.style.display = ''; fecha.focus(); try { fecha.showPicker(); } catch (e) {} }), fecha, guardarFecha);
+      row.replaceWith(q); tocado(x.id); guardarPorDetras(pedido, 'Hecho');
+      setTimeout(function cerrar() { if (q.isConnected) q.contains(document.activeElement) || que.value ? setTimeout(cerrar, 20000) : q.remove(); }, 20000);
+    } }));
+    return row;
+  };
   const pintarPaso = x => {
     const canal = String(x.canal || '');
     const boton = canal === 'Llamada' || canal === 'WhatsApp' ? bWhatsApp(x) : canal ? el('button', { cls:'btn sec', onclick: () => abrir(x.id, 'agenda') }, 'Agendar ' + canal.toLowerCase()) : bWhatsApp(x);
     const cuando = [x.hora ? 'a las ' + x.hora : '', canal ? 'por ' + canal : ''].filter(Boolean).join(' · ');
     return item(Object.assign({}, x, { jugada: '' }), '', {
       extra: cuando || x.atrasado > 0 ? el('div', { cls:'dato' }, cuando, x.atrasado > 0 ? el('span', { cls:'rojo' }, (cuando ? ' · ' : '') + 'atrasado ' + x.atrasado + (x.atrasado === 1 ? ' día' : ' días')) : '') : '',
-      botones: [boton, yaCerro(x) ? el('button', { cls:'btn ico', icon:'ok', title:'Listo: sacar de Hoy', 'aria-label':'Listo: sacar de Hoy', onclick: e => { e.stopPropagation();
-        document.querySelectorAll('#lista .t').forEach(t => { if (t.dataset.id === String(x.id)) sacarDeHoy(t, x.id); }); guardarPorDetras(api('api_accion', x.id, 'LISTO'), 'Listo, salió de Hoy'); } }) : esEscritorio() ? '' : el('button', { cls:'btn ico', icon:'ok', title:'Lo hice', 'aria-label':'Lo hice', onclick: () => abrir(x.id, 'contacto') })] });
+      botones: [boton] });
   };
   // Tarea sin persona (anotada con el atajo): "Hecho" la saca
   const pintarTarea = x => el('div', { cls:'t tarea' + (x.atrasado > 0 ? ' urge' : '') },
@@ -1433,13 +1458,12 @@ function pintarHoy(r, viejo) {
     L('opciones').map(x => Object.assign({ _t:'opc' }, x)),
     L('atento').filter(x => x.tipo !== 'calificar').map(x => Object.assign({ _t:'seg' }, x)))
     .map((x, i) => Object.assign(x, { _i:i })).sort((a, b) => peso(a) - peso(b) || (a.hora || '99').localeCompare(b.hora || '99') || a._i - b._i);
-  sec('parahoy', 'Para hoy', 'atrasado primero', 'Nada para hoy.', paraHoy, x =>
-    x._t === 'tarea' ? pintarTarea(x)
-    : x._t === 'paso' ? pintarPaso(x)
+  sec('parahoy', 'Para hoy', 'atrasado primero', 'Nada para hoy.', paraHoy, x => x._t === 'tarea' ? pintarTarea(x) : conListo(
+    x._t === 'paso' ? pintarPaso(x)
     : x._t === 'resp' ? pintarRespuesta(x)
     : x._t === 'visita' ? tarjetaEnvio(x, x.texto, tx => api('api_accion', x.id, 'AVISO', x.clave, tx))
     : x._t === 'opc' ? (x.feedback ? filaEnvio(x) : item(x, 'Mandar opciones', { botones:[bOpciones(x)] }))
-    : item(x, ETQ_V[x.etapa] || '', { botones: x.deuda ? [bOpciones(x)] : [bWhatsApp(x)] }));
+    : item(x, ETQ_V[x.etapa] || '', { botones: x.deuda ? [bOpciones(x)] : [bWhatsApp(x)] }), x));
   // Leads: las 3 llamadas, los mensajes de la cadencia y los que ya contestaron pero falta saber qué buscan
   const yaHoy = x => x.intento > 0 && x.diasSin === 0;
   const leads = [].concat(L('llamar').filter(x => !yaHoy(x)).map(x => Object.assign({ _t:'llamar' }, x)), L('llamar').filter(yaHoy).map(x => Object.assign({ _t:'llamar' }, x)),
@@ -2735,7 +2759,7 @@ function dibujarFicha(id, seg, r) {
   };
 
   // Historial en palabras (en el Sheet queda el código: CONTACTO, PROXIMO, LLAMADA_NO...)
-  const TIPO_TXT = { LISTO:'Hecho, sin próximo paso', NO_VENDE:'Dejó de vender', OCULTAR_FICHA:'No mostrar ficha', MOSTRAR_FICHA:'Volver a mostrar ficha', CONTACTO:'Qué pasó', PROXIMO:'Próximo paso', LLAMADA_NO:'No contestó', LLAMADA_SI:'Contestó la llamada', RESPONDIO:'Contestó', MENSAJE:'Mensaje',
+  const TIPO_TXT = { LISTO:'Hecho', NO_VENDE:'Dejó de vender', OCULTAR_FICHA:'No mostrar ficha', MOSTRAR_FICHA:'Volver a mostrar ficha', CONTACTO:'Qué pasó', PROXIMO:'Próximo paso', LLAMADA_NO:'No contestó', LLAMADA_SI:'Contestó la llamada', RESPONDIO:'Contestó', MENSAJE:'Mensaje',
     OPCIONES:'Le mandaste opciones', NO_GUSTO:'No le gustó', REVISION:'Revisaste si publicó', NOTA:'Nota', ALTA:'Alta', DESCARTAR:'Archivado', AVISO:'Confirmación enviada', EVENTO:'Evento', 'EVENTO CORREGIDO':'Evento corregido' };
   const detalleTxt = x => {
     if (x.tipo !== 'PROXIMO') return x.detalle;
