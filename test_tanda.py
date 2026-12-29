@@ -19,8 +19,9 @@ class Hoja:
 CAB = ['FECHA','DIRECCIÓN','BARRIO','TIPO','AMB','PRECIO USD','EXPENSAS','COCHERA','APTO CREDITO','LINK NL','LINK OG','CLIENTE','ESTADO','COMENTARIOS','ID','INMOBILIARIA','TEL/WHATSAPP PUBLICADOR']
 VIEJA = ['01/12/2026','Vieja 100','Flores','PH','3','150.000','','NO','NO','https://nahuelim.com.ar/fichas/vieja.html','https://www.zonaprop.com.ar/propiedades/vieja-1.html','Ana Paz']
 fichas = Hoja([CAB, VIEJA])
+vistas = Hoja([['CODIGO','CLIENTE','LINK NL','CREADO','VECES','PRIMERA','ULTIMA']])
 contactos = Hoja([['ID','NOMBRE','ESTADO'], ['1','Ana Paz - Compra PH 3amb','NUEVO'], ['2','Luis Gil','CLIENTE'], ['3','Luis Gil - Compra Casa','NUEVO'], ['4','Fue Ra','DESCARTADO']])
-a.abrir_hoja = lambda *n: contactos if n[0] == 'CONTACTOS' else fichas
+a.abrir_hoja = lambda *n: {'CONTACTOS': contactos, 'VISTAS': vistas}.get(n[0], fichas)
 a.FICHAS_DIR = Path(tempfile.mkdtemp()); (a.FICHAS_DIR / 'vieja.html').write_text('<html><body><header></header></body></html>')
 subidas, vigiladas = [], []
 a.git_push = lambda repo, m: subidas.append(m)
@@ -56,6 +57,9 @@ for _ in 1, 2: assert post('/sumar', {'link': VIEJA[9], 'clientes': ['Luis Gil',
 assert fichas.f[1][11] == 'Ana Paz, Luis Gil' and (a.FICHAS_DIR / 'vieja.html').read_text().count('para-cliente') == 1
 assert 'error' in post('/sumar', {'link': 'https://nahuelim.com.ar/fichas/no.html', 'clientes': []})
 assert post('/publicar', {'nuevas': [r['archivo']]}) == {'push_error': '', 'vigilar': r['archivo']} and len(subidas) == 1 and vigiladas == [r['archivo']]
+# códigos de "vio la ficha": uno por cliente y ficha, se reusan, y no quedan en la página
+cod = r['codigos']; assert set(cod) == {'Ana Paz', 'Luis Gil', 'ana paz'} and cod['Ana Paz'] == cod['ana paz'] != cod['Luis Gil'] and all(len(x) == 10 and x.isalpha() for x in cod.values())
+assert len(vistas.f) == 5 and a.codigos_vista(r['url'], ['Ana Paz']) == {'Ana Paz': cod['Ana Paz']} and cod['Ana Paz'] not in html
 # de a una: sigue subiendo sola
 n = post('/generar', {**d, 'url_original': '', 'clientes': []}); assert len(subidas) == 2 and fichas.f[-1][11] == '' and n['archivo'] != r['archivo']
 print('ok')

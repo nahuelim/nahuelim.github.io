@@ -375,6 +375,7 @@
   .match.gris { color:var(--gris); }
   .match a { color:var(--azul); font-weight:600; white-space:nowrap; }
   .match.col { flex-direction:column; align-items:stretch; gap:4px; }
+  .match .vista { font-size:13px; } .match .vista.si { color:var(--azul); font-weight:600; }
   .match .lk { display:flex; flex-wrap:wrap; gap:6px 16px; font-size:14px; } .match .lk a.rojo { color:var(--alerta); }
   .actual { font-size:14px; color:var(--gris); margin-bottom:8px; }
 
@@ -594,8 +595,8 @@
 <div id="cargando">Cargando</div>
 
 <script>
-const VERSION = '76';
-const COMPILACION = '76';   // cambia con cada ajuste de la app (sin cambiar Code.gs): se ve en Ajustes                               // tiene que coincidir con VERSION en Code.gs
+const VERSION = '77';
+const COMPILACION = '77';   // cambia con cada ajuste de la app (sin cambiar Code.gs): se ve en Ajustes                               // tiene que coincidir con VERSION en Code.gs
 const waUrl = (tel, texto) => 'https://wa.me/' + tel + (texto ? '?text=' + encodeURIComponent(texto) : '');   // abre la app de WhatsApp instalada
 const BLOQUEO_MIN = 60;                            // minutos en segundo plano antes de pedir Face ID de nuevo
 const LS = { url:'crm_url', key:'crm_key', cred:'crm_cred' };
@@ -2277,7 +2278,7 @@ function dibujarFicha(id, seg, r) {
       if (!confirm('¿Ya no está publicada? Deja de aparecer como match para TODOS tus clientes.')) return;
       await api('api_fichaBaja', m.link); toast('Listo: esa ficha ya no aparece'); reabrir();
     }}, 'No publicada'));
-  const filaMatch = m => { if (m.link) { const f = el('div', { cls:'match col' + (m.enviada ? ' gris' : '') }, el('div', {}, m.texto)); f.append(lkFicha(m, f)); return f; }
+  const filaMatch = m => { if (m.link) { const f = el('div', { cls:'match col' + (m.enviada ? ' gris' : '') }, el('div', {}, m.texto), m.vista ? el('div', { cls:'vista' + (m.vista.veces ? ' si' : '') }, m.vista.veces ? 'La vio ' + (m.vista.veces === 1 ? '1 vez' : m.vista.veces + ' veces') + ' · última ' + m.vista.ultima : 'No consta que la haya abierto') : ''); f.append(lkFicha(m, f)); return f; }
     return el('div', { cls:'match' + (m.enviada ? ' gris' : '') }, el('div', { style:'flex:1' }, m.texto), m.id ? el('a', { href:'#', onclick: e => { e.preventDefault(); abrir(m.id, 'contacto'); } }, 'Abrir') : ''); };
   const mCompra = r.matches.filter(m => m.tipo !== 'Comprador' && !m.enviada && !m.oculta), mEnviadas = r.matches.filter(m => m.enviada && !m.oculta),
     mOcultas = r.matches.filter(m => m.oculta), mVenta = r.matches.filter(m => m.tipo === 'Comprador');

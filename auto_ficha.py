@@ -776,7 +776,7 @@ async function generarFicha(modo = 'auto') {
     document.getElementById('result-open').href = data.url;
     document.getElementById('result-share').style.display = navigator.share ? 'inline-flex' : 'none';
     box.scrollIntoView({ behavior: 'smooth' });
-    pintarMensajes(document.getElementById('f-mensajes'), cliFicha.nombres().map(n => [n, [{ ...payload, link: data.url }]]));
+    pintarMensajes(document.getElementById('f-mensajes'), cliFicha.nombres().map(n => [n, [{ ...payload, link: data.url, codigos: data.codigos }]]));
     if (!data.sheet_ok) showStatus('⚠ La ficha se generó, pero no pude anotarla en la planilla: agregala a mano.', 'error');
     if (!data.push_error) esperarOnline(data.archivo);
   } catch(e) {
@@ -915,7 +915,7 @@ const cliTanda = selectorClientes('t-clientes', 't-cli', () => pintarTanda());
 const pila = n => n.trim().split(/\s+/)[0];
 function mensaje(cliente, props) {
   const linea = x => [x.tipo + (x.ambientes ? ' ' + x.ambientes + ' amb' : ''), [x.direccion, x.barrio].filter(Boolean).join(', '), x.precio].filter(Boolean).join(' · ');
-  return 'Hola ' + pila(cliente) + '! ' + (props.length > 1 ? 'Te paso estas opciones:' : 'Te paso esta opción:') + '\n\n' + props.map(x => linea(x) + '\n' + x.link + '?para=' + encodeURIComponent(pila(cliente))).join('\n\n');
+  return 'Hola ' + pila(cliente) + '! ' + (props.length > 1 ? 'Te paso estas opciones:' : 'Te paso esta opción:') + '\n\n' + props.map(x => linea(x) + '\n' + x.link + '?para=' + encodeURIComponent(pila(cliente)) + ((x.codigos || {})[cliente] ? '&v=' + x.codigos[cliente] : '')).join('\n\n');
 }
 function pintarMensajes(caja, grupos) {
   caja.replaceChildren(...grupos.filter(g => g[1].length).map(([n, props]) => {
@@ -1002,7 +1002,7 @@ async function generarTanda() {
         : await post('/generar', { ...x.d, url_original: x.url, clientes: para(x), mapa_modo: x.modo || 'auto', tanda: true });
       if (r.confirmar_mapa) { x.mapa = r.confirmar_mapa; x.estado = 'mapa'; }
       else if (r.error) { x.estado = 'listo'; x.fallo = true; x.msg = r.error; }
-      else { x.estado = 'hecha'; x.link = r.url; x.sinPlanilla = !r.sheet_ok; algo = true; if (!x.ya) nuevas.push(r.archivo); }
+      else { x.estado = 'hecha'; x.link = r.url; x.codigos = r.codigos || {}; x.sinPlanilla = !r.sheet_ok; algo = true; if (!x.ya) nuevas.push(r.archivo); }
     } catch (e) { x.estado = 'listo'; x.fallo = true; x.msg = 'Se cortó la conexión con el generador.'; }
     pintarTanda();
   }
@@ -1010,9 +1010,9 @@ async function generarTanda() {
   if (algo) { tStatus('Subiendo todo junto…', 'info'); try { pub = await post('/publicar', { nuevas }); if (pub.error) pub.push_error = pub.error; } catch (e) { pub = { push_error:'se cortó la conexión con el generador' }; } }
   tanda.forEach(y => delete y.fallo); corriendo = false; pintarTanda();
   const hechas = tanda.filter(y => y.estado === 'hecha'), quedan = tanda.length - hechas.length, sinP = hechas.filter(y => y.sinPlanilla);
-  pintarMensajes(document.getElementById('t-mensajes'), cliTanda.lista().map(n => [n, hechas.filter(y => !y.sin.has(n)).map(y => ({ ...y.d, link: y.link }))]));
+  pintarMensajes(document.getElementById('t-mensajes'), cliTanda.lista().map(n => [n, hechas.filter(y => !y.sin.has(n)).map(y => ({ ...y.d, link: y.link, codigos: y.codigos }))]));
   if (!cliTanda.lista().length) document.getElementById('t-mensajes').replaceChildren(...hechas.map(y => h('a', { href: y.link, target:'_blank', rel:'noopener', style:'display:block;margin-top:8px;font-size:13px;word-break:break-all' }, y.link)));
-  const resto = (quedan ? (quedan === 1 ? ' Queda 1' : ' Quedan ' + quedan) + ' sin generar: fijate en la lista.' : '') + (sinP.length ? ' No pude anotar en la planilla: ' + sinP.map(y => y.d.direccion).join(', ') + '.' : '');
+  const resto = (quedan ? (quedan === 1 ? ' Queda 1' : ' Quedan ' + quedan) + ' sin generar: fijate en la lista.' : '') + (sinP.length ? ' No pude anotar en la planilla: ' + sinP.map(y => y.d.direccion).join(', ') + '.' : '') + (hechas.some(y => para(y).some(n => !(y.codigos || {})[n])) ? ' Algunos links salieron sin el aviso de vista.' : '');
   if (pub.push_error) return tStatus('✗ Se generaron en tu Mac pero NO se subieron (los links no van a andar): ' + pub.push_error, 'error');
   if (!hechas.length) return tStatus('No se generó ninguna.' + resto, 'error');
   if (!pub.vigilar) return tStatus('✓ Listas para mandar.' + resto, resto ? 'error' : 'success');
@@ -1961,20 +1961,53 @@ def clave_url(u: str) -> str:
 
 
 # "Selección para Ana": el nombre viaja en el link (?para=Ana) y nunca se guarda en la ficha, que es pública.
+# &v=código avisa al CRM que se abrió (y lo dice al pie). En los navegadores donde usás el CRM no cuenta: comparten localStorage.
+# La dirección es una publicación aparte del mismo script: se puede apagar sin tocar la del CRM.
+VISTAS_URL = 'https://script.google.com/macros/s/AKfycbxaK0oNcRelYYy1cg_nqSX6n2-oodE_s-3A4vc8-hoNk9lp0QuHe0FHMiyL6qoABYhFVg/exec'
 PARA_JS = """<script id="para-cliente">
-(function(){const n=(new URLSearchParams(location.search).get('para')||'').trim();
+(function(){const q=new URLSearchParams(location.search),v=q.get('v')||'',n=(q.get('para')||'').trim();
+if(/^[a-z]{10}$/.test(v)){
+const p=document.createElement('p');p.textContent='Este link registra si fue abierto.';p.style.cssText='font-size:12px;margin-top:12px;text-align:center';(document.querySelector('footer')||document.body).append(p);
+let mia=false;try{mia=!!localStorage.getItem('crm_key')}catch(e){}
+const avisar=()=>{if(document.visibilityState!=='visible')return;document.removeEventListener('visibilitychange',avisar);navigator.sendBeacon('VISTAS_URL',JSON.stringify({v:v}))};
+if(!mia){document.addEventListener('visibilitychange',avisar);avisar()}}
 if(n.length>30||!/^\\p{L}[\\p{L} .'’-]*$/u.test(n))return;
 const d=document.createElement('div');d.textContent='Selección para '+n;
 d.style.cssText='background:var(--primary,#1A4FD0);color:#fff;text-align:center;font-weight:600;font-size:14px;padding:9px 16px';
 const h=document.querySelector('header');h?h.after(d):document.body.prepend(d);})();
 </script>
-"""
+""".replace('VISTAS_URL', VISTAS_URL)
 
 def con_para(html: str) -> str:
     if 'id="para-cliente"' in html or '</body>' not in html:
         return html
     i = html.rindex('</body>')
     return html[:i] + PARA_JS + html[i:]
+
+
+def codigos_vista(link: str, clientes: list) -> dict:
+    """{cliente: código} para saber quién abrió la ficha. Reusa el que ya tenga. Si falla, los links salen sin código."""
+    import secrets
+    if not clientes:
+        return {}
+    try:
+        try:
+            ws = abrir_hoja('VISTAS')
+        except RuntimeError:   # primera vez
+            ws = abrir_hoja('FICHAS', 'Fichas').spreadsheet.add_worksheet('VISTAS', rows=1, cols=7)
+            ws.append_row(['CODIGO', 'CLIENTE', 'LINK NL', 'CREADO', 'VECES', 'PRIMERA', 'ULTIMA'])
+        ya = {(slugify(f[1]), f[2]): f[0] for f in ws.get_all_values()[1:]}
+        out = {}
+        for n in clientes:
+            k = (slugify(unir_clientes([n])), link)
+            if k not in ya:
+                ya[k] = ''.join(secrets.choice('abcdefghijkmnpqrstuvwxyz') for _ in range(10))
+                ws.append_row([ya[k], unir_clientes([n]), link, _datetime.now().strftime('%d/%m/%Y %H:%M'), 0, '', ''], value_input_option='USER_ENTERED')
+            out[n] = ya[k]
+        return out
+    except Exception as e:
+        print(f'[Vistas] no pude crear los códigos: {type(e).__name__}: {e}', flush=True)
+        return {}
 
 
 def agregar_ficha_a_sheets(d: dict, link_nl: str, link_og: str, ficha_id: str):
@@ -2210,7 +2243,8 @@ def generar():
     if not push_error and not tanda:
         tipo_dir = ' · '.join(x for x in (d.get('tipo', ''), d.get('direccion', ''), d.get('barrio', '')) if x)
         vigilar_publicacion(out_path.name, url_sheets, tipo_dir)
-    return jsonify({'url': url_sheets, 'archivo': out_path.name, 'aviso': aviso, 'push_error': push_error, 'sheet_ok': sheet_ok})
+    return jsonify({'url': url_sheets, 'archivo': out_path.name, 'aviso': aviso, 'push_error': push_error, 'sheet_ok': sheet_ok,
+                    'codigos': codigos_vista(url_sheets, d.get('clientes') or [])})
 
 
 # ─── CLIENTES Y TANDA DE LINKS ─────────────────────────────────────────────────
@@ -2257,7 +2291,7 @@ def sumar():
         html = archivo.read_text(encoding='utf-8')
         if con_para(html) != html:
             archivo.write_text(con_para(html), encoding='utf-8')
-    return jsonify({'url': d['link'], 'archivo': archivo.name, 'sheet_ok': True})
+    return jsonify({'url': d['link'], 'archivo': archivo.name, 'sheet_ok': True, 'codigos': codigos_vista(d['link'], d.get('clientes') or [])})
 
 
 @app.route('/publicar', methods=['POST'])
