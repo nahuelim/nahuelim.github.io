@@ -356,6 +356,9 @@
   .segmentos button { background:none; border:0; color:var(--crema); opacity:.75; padding:10px 12px 12px; font-size:15px; font-weight:600; white-space:nowrap; border-bottom:3px solid transparent; }
   .segmentos button.on { opacity:1; color:var(--dorado); border-bottom-color:var(--dorado); }
   .segmentos .n { font-size:11px; background:var(--dorado); color:var(--tinta); border-radius:999px; padding:1px 6px; margin-left:4px; }
+  .gris-espera { background:var(--linea); opacity:.55; border-radius:16px; margin:12px 0; }
+  @media (prefers-reduced-motion: no-preference) { .gris-espera { animation:espera 1.2s ease-in-out infinite alternate; } @keyframes espera { to { opacity:.3; } } }
+  .ficha-nueva { display:flex; align-items:center; justify-content:space-between; gap:10px; max-width:720px; margin:12px auto 0; padding:0 16px; font-size:14px; }
   .ficha-body { padding:16px 16px calc(32px + var(--bottom)); max-width:720px; margin:0 auto; }
   .card { background:var(--blanco); border:1px solid var(--linea); border-radius:16px; padding:14px; margin:12px 0; }
   .card > h3 { margin:0 0 10px; font-size:13px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--tinta-suave); }
@@ -493,8 +496,8 @@
 <div id="cargando">Cargando</div>
 
 <script>
-const VERSION = '67';
-const COMPILACION = '67';   // cambia con cada ajuste de la app (sin cambiar Code.gs): se ve en Ajustes                               // tiene que coincidir con VERSION en Code.gs
+const VERSION = '68';
+const COMPILACION = '68';   // cambia con cada ajuste de la app (sin cambiar Code.gs): se ve en Ajustes                               // tiene que coincidir con VERSION en Code.gs
 const waUrl = (tel, texto) => 'https://wa.me/' + tel + (texto ? '?text=' + encodeURIComponent(texto) : '');   // abre la app de WhatsApp instalada
 const BLOQUEO_MIN = 60;                            // minutos en segundo plano antes de pedir Face ID de nuevo
 const LS = { url:'crm_url', key:'crm_key', cred:'crm_cred' };
@@ -588,9 +591,12 @@ const SOLO_LEE = ['api_hoy', 'api_ficha', 'api_buscar', 'api_estadisticas', 'api
 function anotarTiempo(fn, ms) {
   try { const xs = JSON.parse(localStorage.getItem('crm_tiempos') || '[]'); xs.push([fn, ms]); localStorage.setItem('crm_tiempos', JSON.stringify(xs.slice(-60))); } catch (e) {}
 }
-async function api(fn, ...args) {
-  const { url, key } = cfg(), t0 = Date.now();
-  pendientes++; document.getElementById('cargando').style.display = 'block';
+const api = (fn, ...args) => pedir(fn, args);
+// callado: la precarga de fichas (sin "Cargando", sin avisos de error y sin contar en los tiempos)
+async function pedir(fn, args, callado) {
+  const { url, key } = cfg(), t0 = Date.now(), cambia = !SOLO_LEE.includes(fn) && args[0];
+  if (cambia) olvidarFicha(args[0]);
+  if (!callado) { pendientes++; document.getElementById('cargando').style.display = 'block'; }
   try {
     // "Load failed": el iPhone corta la conexión cuando la app pasa a segundo plano (WhatsApp, llamada).
     // Lo que solo lee se reintenta solo. Lo que guarda NO, para no registrar dos veces el mismo mensaje.
@@ -606,18 +612,20 @@ async function api(fn, ...args) {
       }
     }
     const j = await res.json();
-    anotarTiempo(fn, Date.now() - t0);
+    if (!callado) anotarTiempo(fn, Date.now() - t0);
     if (!j.ok) {
       if (j.error === 'no autorizado') { pantallaConfig('La clave no es válida. Volvé a cargarla.'); }
       throw new Error(j.error);
     }
     return j.data;
   } catch (e) {
+    if (callado) throw e;
     if (e.red) { if (document.visibilityState === 'visible') toast(SOLO_LEE.includes(fn) ? 'Sin conexión. Probá de nuevo en un momento.' : 'Sin conexión: puede que no se haya guardado. Revisalo en el Historial.'); }
     else toast('Error: ' + e.message + ' (tocá para cerrar)', true);
     throw e;
   } finally {
-    if (--pendientes <= 0) { pendientes = 0; document.getElementById('cargando').style.display = 'none'; }
+    if (cambia) olvidarFicha(args[0]);   // también al terminar: una copia pedida mientras se guardaba quedó vieja
+    if (!callado && --pendientes <= 0) { pendientes = 0; document.getElementById('cargando').style.display = 'none'; }
   }
 }
 function select(opciones, valor, etiquetas) {
@@ -787,7 +795,7 @@ function item(x, tag, o) {
     x.tel ? '' : el('span', { cls:'rojo' }, 'Sin teléfono')].filter(Boolean);
   const linea = []; dato.forEach((d, i) => { if (i) linea.push(' · '); linea.push(d); });
   const botones = (o.botones || []).filter(Boolean).concat(o.acc !== 'lead' && !o.sinNC && x.id && x.tel !== false ? [bNoContesto(x)] : []);
-  return el('div', { cls:'t' + (urgente(x) ? ' urge' : '') + (x.etapa || x.vendedor ? ' VEND' : ''), onclick: () => abrir(x.id, 'contacto') },
+  return el('div', { 'data-id':x.id, cls:'t' + (urgente(x) ? ' urge' : '') + (x.etapa || x.vendedor ? ' VEND' : ''), onclick: () => abrir(x.id, 'contacto') },
     el('div', { cls:'f1' }, el('span', { cls:'nom' }, String(x.nombre).split(' - ')[0]), dias ? el('span', { cls:'dias' + (x.atrasado ? ' rojo' : '') }, dias) : ''),
     x.resumen ? el('div', { cls:'busca' }, x.resumen) : (x.fuente ? el('div', { cls:'busca' }, 'Lead de ' + x.fuente + (x.alta ? ' · entró el ' + x.alta.slice(0, 5) : '')) : ''),
     x.consulto ? el('div', { cls:'busca' }, 'Consultó por: ' + x.consulto) : '',
@@ -824,7 +832,7 @@ function sacarDeHoy(card, id) {
 // ni desde un pedido a Code.gs que salió antes de tu cambio. Recién un pedido que salió después dice si sigue en Hoy.
 const tocados = new Map();   // id -> cuándo lo tocaste
 function tocado(id) {
-  id = String(id); tocados.set(id, Date.now());
+  id = String(id); tocados.set(id, Date.now()); olvidarFicha(id);
   try { const c = JSON.parse(localStorage.getItem(LS_HOY) || 'null');
     if (c) { Object.keys(c.r).forEach(k => { if (Array.isArray(c.r[k])) c.r[k] = c.r[k].filter(x => String(x.id) !== id); }); localStorage.setItem(LS_HOY, JSON.stringify(c)); } } catch (e) {}
 }
@@ -873,7 +881,7 @@ function tarjetaEnvio(x, texto0, enviar, chips, ops) {
   if (esEscritorio()) return filaPC(x, { enHoy:true, mensaje: { ops: ops || [{ texto: texto0 }], enviar: (tx, k) => enviar(tx, k) } });
   const texto = el('div', { cls:'msg' }, texto0);
   // PC: el mensaje queda plegado; "Mensaje listo" lo abre en la fila, editable, y Copiar abre WhatsApp con el texto
-  const t = el('div', { cls:'t envio ' + (x.etapa ? 'VEND' : ''), onclick: () => { if (!t.classList.contains('abierta')) abrir(x.id, 'contacto'); } },
+  const t = el('div', { 'data-id':x.id, cls:'t envio ' + (x.etapa ? 'VEND' : ''), onclick: () => { if (!t.classList.contains('abierta')) abrir(x.id, 'contacto'); } },
     el('div', { cls:'f1' }, el('span', { cls:'nom' }, String(x.nombre).split(' - ')[0]), x.cuando ? el('span', { cls:'dias' }, x.cuando) : ''),
     x.resumen ? el('div', { cls:'busca' }, x.resumen) : '',
     x.consulto && !x.resumen ? el('div', { cls:'busca' }, 'Consultó por: ' + x.consulto) : '',
@@ -959,7 +967,7 @@ function filaPC(x, o) {
   o = o || {};
   const nombre = String(x.nombre).split(' - ')[0];
   const vende = x.vende ?? (!!x.vendedor || !!x.etapa), compraX = x.compra ?? compra(x), soloVende = vende && !compraX;
-  const row = el('div', { cls:'t pl' + (o.cart ? ' cart' : '') + (urgente(x) ? ' urge' : '') + (soloVende ? ' VEND' : '') });
+  const row = el('div', { 'data-id':x.id, cls:'t pl' + (o.cart ? ' cart' : '') + (urgente(x) ? ' urge' : '') + (soloVende ? ' VEND' : '') });
   // Guarda por detrás; si falla, deshace lo que cambió en pantalla
   const guardar = (fn, deshacer) => enCola(x.id, fn).catch(() => { deshacer(); row.classList.remove('hecho'); if (o.enHoy && !row.isConnected) recargarHoy(4000); });
   // Hoy: lo que resolviste se va de la lista (si falla el guardado, Hoy lo vuelve a traer). Con Próximo paso abierto, espera a que lo cierres.
@@ -1212,6 +1220,7 @@ async function verHoy() {
   await new Promise(function esperar(ok) { if (n !== hoyPedido) return; abiertoEnLista() ? setTimeout(() => esperar(ok), 1000) : ok(); });
   if (n !== hoyPedido || !document.getElementById('tHoy').classList.contains('on')) return;
   pintarHoy(sinTocados(r, salio), false);
+  precargarFichas();
   // La semana: si está abierta, se actualiza en el lugar (sin cerrarse); si está cerrada, se vuelve a pedir al abrirla
   if (!semanaAbierta) semanaDatos = null;
   else api('api_semana').then(x => { semanaDatos = x; if (semanaCuerpo) pintarSemana(semanaCuerpo, x); }).catch(() => {});
@@ -1804,7 +1813,7 @@ function verCerrarSesion() {
       confirmar,
       el('div', { style:'margin-top:10px' }, el('button', { cls:'btn peligro ancho', onclick: () => {
         if (confirmar.value.trim().toUpperCase() !== 'CERRAR') return toast('Escribí CERRAR para confirmar', true);
-        Object.values(LS).forEach(k => localStorage.removeItem(k)); localStorage.removeItem(LS_HOY); ['crm_cartera_cache', 'crm_bandeja_cache', 'crm_borrador', 'crm_tiempos'].forEach(k => localStorage.removeItem(k)); pantallaConfig();
+        Object.values(LS).forEach(k => localStorage.removeItem(k)); localStorage.removeItem(LS_HOY); borrarFichas(); ['crm_cartera_cache', 'crm_bandeja_cache', 'crm_borrador', 'crm_tiempos'].forEach(k => localStorage.removeItem(k)); pantallaConfig();
       }}, 'Confirmar cierre de sesión')),
       el('div', { style:'margin-top:10px' }, el('button', { cls:'btn ancho', onclick: verHoy }, 'Cancelar'))));
 }
@@ -1885,8 +1894,93 @@ async function cerrar() {
 }
 
 // ya: la ficha que devolvió el Guardar (así no se pide de nuevo al servidor)
+// Si hay copia de menos de 10 minutos, abre con esa y pide la nueva por detrás; si no, muestra lo que sabe de la tarjeta mientras llega.
+let aperturaN = 0, usoFicha = false;   // usoFicha: ya tocaste algo dentro de la ficha (no se redibuja sola)
 async function abrir(id, seg, ya) {
-  const r = ya || await api('api_ficha', id);
+  const n = ++aperturaN, salio = Date.now(), p = document.getElementById('ficha');
+  if (ya) { guardarCopia(id, ya, salio); return dibujarFicha(id, seg, ya); }
+  const enPantalla = () => p.classList.contains('abierta') && sessionStorage.getItem('crm_vista') === String(id);
+  const sigue = () => n === aperturaN && enPantalla();   // la cerraste o abriste otra: lo que llega no se dibuja
+  const traer = async () => { const r = await api('api_ficha', id); guardarCopia(id, r, salio); return r; };
+  if (enPantalla() && !p.querySelector('.espera')) { const r = await traer(); if (sigue()) dibujarFicha(id, seg, r); return; }   // ya la estás viendo: se actualiza en el lugar
+  const copia = leerCopia(id);
+  if (!copia) {
+    fichaEspera(id);
+    let r; try { r = await traer(); } catch (e) { if (sigue()) cerrarEspera(); throw e; }
+    if (sigue()) dibujarFicha(id, seg, r);
+    return;
+  }
+  const marcas = ['crm_visita', 'crm_respondio', 'crm_atendio'].map(k => [k, sessionStorage.getItem(k)]).filter(m => m[1]);   // se borran al dibujar: hacen falta si se redibuja
+  dibujarFicha(id, seg, JSON.parse(copia));
+  traer().then(r => {
+    if (!sigue() || (escritas.get(String(id)) || 0) > salio || JSON.stringify(r) === copia) return;
+    const redibujar = () => { marcas.forEach(([k, v]) => sessionStorage.setItem(k, v)); const y = p.scrollTop; dibujarFicha(id, undefined, r); p.scrollTop = y; };
+    if (!usoFicha && !fichaSucia() && !document.querySelector('.hoja-fondo, .modal-fondo')) return redibujar();
+    p.querySelector('.ficha-body').before(el('div', { cls:'ficha-nueva' }, 'Hay datos más nuevos de este contacto. ',
+      el('button', { cls:'btn chico', onclick: () => { if (fichaSucia()) return toast('Primero guardá lo que escribiste: al guardar se actualiza sola.', true); redibujar(); } }, 'Actualizar')));
+  }).catch(() => {});   // sin conexión: api ya avisó y queda la copia
+}
+
+// ─── copias de fichas (precarga) ───
+// En sessionStorage: "hora|ficha". Se borran a los 10 minutos, al cerrar la app o cuando cambiás algo de ese contacto.
+const COPIA = 'crm_f' + VERSION + '_', COPIA_MS = 10 * 60000, escritas = new Map();   // escritas: id -> último cambio
+const copias = () => Object.keys(sessionStorage).filter(k => k.startsWith('crm_f') && /^crm_f\d+_/.test(k));
+const borrarFichas = () => copias().forEach(k => sessionStorage.removeItem(k));
+function olvidarFicha(id) { escritas.set(String(id), Date.now()); sessionStorage.removeItem(COPIA + id); }
+function leerCopia(id) {
+  const v = sessionStorage.getItem(COPIA + id);
+  return v && Date.now() - parseInt(v) < COPIA_MS ? v.slice(v.indexOf('|') + 1) : null;
+}
+function guardarCopia(id, r, salio) {
+  if ((escritas.get(String(id)) || 0) > salio) return;   // la cambiaste después de pedirla: ya es vieja
+  copias().forEach(k => { if (Date.now() - parseInt(sessionStorage.getItem(k)) >= COPIA_MS) sessionStorage.removeItem(k); });
+  try { sessionStorage.setItem(COPIA + id, salio + '|' + JSON.stringify(r)); } catch (e) {}   // sin lugar: esa ficha abre como siempre
+}
+// Los primeros 8 de Hoy que se ven (bloques abiertos), de a uno y sin competir con lo que estés haciendo
+let precargaN = 0;
+async function precargarFichas() {
+  const n = ++precargaN;
+  const ids = [...new Set([...document.querySelectorAll('#lista [data-id]')].filter(t => { const d = t.closest('details'); return !d || d.open; }).map(t => t.dataset.id))].filter(Boolean).slice(0, 8);
+  for (const id of ids) {
+    if (leerCopia(id)) continue;
+    while (pendientes && n === precargaN) await new Promise(ok => setTimeout(ok, 500));
+    if (n !== precargaN || document.visibilityState === 'hidden' || !document.getElementById('tHoy').classList.contains('on')) return;
+    const salio = Date.now();
+    try { guardarCopia(id, await pedir('api_ficha', [id], true), salio); } catch (e) { if (e.red || e.message === 'no autorizado') return; }
+  }
+}
+// Mientras llega una ficha sin copia: nombre, etapa y por qué aparece hoy (de la tarjeta) y bloques grises
+function tarjetaDe(id) {
+  for (const k of [LS_HOY, 'crm_cartera_cache']) try {
+    const c = JSON.parse(localStorage.getItem(k) || 'null');
+    if (!c || (c.dia && c.dia !== new Date().toLocaleDateString('sv'))) continue;
+    for (const xs of Object.values(c.r || c)) { const x = Array.isArray(xs) && xs.find(x => x && String(x.id) === String(id)); if (x) return x; }
+  } catch (e) {}
+  return {};
+}
+function fichaEspera(id) {
+  const x = tarjetaDe(id), p = document.getElementById('ficha'), eC = x.eC || x.etapaC, eV = x.eV || x.etapa, est = String(x.estado || '');
+  const porque = x.porque || [x.accion, x.prox].filter(Boolean).join(' · ');
+  fichaSucia = () => false; guardarFicha = null; autoGuardarFicha = null;
+  sessionStorage.setItem('crm_vista', id);
+  p.replaceChildren(
+    el('div', { cls:'ficha-head espera', 'aria-busy':'true', style:'padding-bottom:14px' },
+      el('div', { cls:'barra' }, el('button', { cls:'icono', 'aria-label':'Cerrar', icon:'cerrar', onclick: cerrarEspera }), el('h1', {}, String(x.nombre || 'Cargando…').split(' - ')[0])),
+      x.resumen ? el('div', { cls:'etiqueta' }, el('span', {}, x.resumen)) : '',
+      el('div', { cls:'estado-linea' }, est ? el('span', { cls:'pill' }, { NUEVO:'Nuevo', CLIENTE:'Cliente', 'EN PAUSA':'Pausado', DESCARTADO:'Archivado' }[est] || 'Activo') : '',
+        eC ? el('span', { cls:'pill' }, 'Compra: ' + (ETAPA_C_TXT[eC] || eC)) : '', eV ? el('span', { cls:'pill' }, 'Venta: ' + eV) : '')),
+    el('div', { cls:'ficha-body' }, porque ? el('div', { cls:'card' }, el('h3', {}, 'Por qué aparece hoy'), porque) : '',
+      [150, 220, 120].map(h => el('div', { cls:'gris-espera', style:'height:' + h + 'px' }))));
+  p.scrollTop = 0; p.classList.add('abierta'); if (!esEscritorio()) document.body.style.overflow = 'hidden';
+}
+// No usa cerrarYa: esa borra el borrador, y acá todavía no viste la ficha
+function cerrarEspera() {
+  document.getElementById('ficha').classList.remove('abierta'); document.body.style.overflow = ''; sessionStorage.removeItem('crm_vista');
+  if (hoyPendiente) refrescar();
+}
+
+function dibujarFicha(id, seg, r) {
+  usoFicha = false;
   if (seg) { segmentoActual = seg; sessionStorage.setItem('crm_seg', seg); }
   sessionStorage.setItem('crm_vista', id);                // al recargar vuelve a esta ficha
   const d = r.datos, p = document.getElementById('ficha'), listas = r.listas || {};
@@ -1938,7 +2032,7 @@ async function abrir(id, seg, ya) {
     const borrador = error => localStorage.setItem('crm_borrador', JSON.stringify({ id, nombre: nombreF, error, ts: Date.now(),
       textos: [...p.querySelectorAll('textarea[data-ed]')].map(t => t.value.trim()).filter(Boolean) }));   // solo lo que escribiste vos
     if (x.error) { borrador(x.error); return 'borrador'; }
-    const { url, key } = cfg();
+    const { url, key } = cfg(); olvidarFicha(id);
     fetch(url, { method:'POST', keepalive:true, headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body: JSON.stringify({ fn:'api_lote', args:[id, x.campos || {}, x.nota || '', x.proximo || null, x.accion || null], k: key }) })
       .then(r => r.json()).then(j => { if (j.ok) { tocado(id); localStorage.setItem('crm_autoguardado', nombreF); } else borrador(j.error); }).catch(() => borrador('No se pudo guardar (sin conexión)'));
     return 'guardado';
@@ -2482,7 +2576,7 @@ async function abrir(id, seg, ya) {
     marcar(); p.scrollTop = 0;
   };
   // En captura: así se entera aunque un control frene el toque (el selector de temperatura lo hace, para no abrir la ficha desde Hoy)
-  ['input', 'change', 'click'].forEach(ev => cuerpo.addEventListener(ev, () => setTimeout(marcar, 0), true));
+  ['input', 'change', 'click'].forEach(ev => cuerpo.addEventListener(ev, () => { usoFicha = true; setTimeout(marcar, 0); }, true));
   SEGMENTOS.forEach(([k, t, , n]) => barra.append(el('button', { 'data-k':k, onclick: () => mostrar(k) }, t, n ? el('span', { cls:'n' }, n) : '')));
 
   p.replaceChildren(
