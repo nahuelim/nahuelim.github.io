@@ -445,6 +445,7 @@
     .pl .c-px.rojo > span { color:var(--alerta); font-weight:600; } .pl .c-px.rojo > small:first-of-type { color:var(--alerta); }
     /* Editor de la celda: flota encima, más ancho que la celda (no se corta) */
     .pl .editor { position:absolute; z-index:6; top:-2px; left:-2px; width:max(100%, 380px); border:1.5px solid var(--azul); border-radius:8px; background:var(--blanco); padding:8px; box-shadow:0 8px 24px rgba(11,31,58,.12); cursor:default; }
+    .pl .editor { color:var(--tinta); font-weight:400; }   /* no hereda el rojo de lo atrasado */
     .pl .c-px .editor { left:auto; right:-2px; }
     .pl .editor input { width:100%; border:0; outline:0; padding:4px; font-size:14px; min-height:0; }
     .pl .editor input[type=date] { border:1px solid var(--linea); border-radius:8px; margin-top:6px; width:auto; }
@@ -591,8 +592,8 @@
 <div id="cargando">Cargando</div>
 
 <script>
-const VERSION = '72';
-const COMPILACION = '72';   // cambia con cada ajuste de la app (sin cambiar Code.gs): se ve en Ajustes                               // tiene que coincidir con VERSION en Code.gs
+const VERSION = '73';
+const COMPILACION = '73';   // cambia con cada ajuste de la app (sin cambiar Code.gs): se ve en Ajustes                               // tiene que coincidir con VERSION en Code.gs
 const waUrl = (tel, texto) => 'https://wa.me/' + tel + (texto ? '?text=' + encodeURIComponent(texto) : '');   // abre la app de WhatsApp instalada
 const BLOQUEO_MIN = 60;                            // minutos en segundo plano antes de pedir Face ID de nuevo
 const LS = { url:'crm_url', key:'crm_key', cred:'crm_cred' };
@@ -1165,7 +1166,7 @@ function filaPC(x, o) {
     };
   };
   const editarPX = () => {
-    const CUANDO = [['Hoy', 0], ['Mañana', 1], ['2 días', 2], ['1 semana', 7], ['15 días', 15], ['Fecha…', null], ['Seguimiento', 'CRM']];
+    const CUANDO = [['Hoy', 0], ['Mañana', 1], ['Fecha…', null], ['Seguimiento', 'CRM']];
     let dias = 1;
     const inp = el('input', { placeholder:'¿Qué sigue?' }), fecha = el('input', { type:'date', style:'display:none' });
     if (x._px && x._px.que) inp.value = x._px.que;
@@ -1173,7 +1174,8 @@ function filaPC(x, o) {
     const antes = previo && !x._px ? el('div', { cls:'antes' }, el('b', {}, 'Ahora: '), previo) : '';
     const chips = chipsUno(CUANDO.map(c => c[0]), 'Mañana', t => { dias = CUANDO.find(c => c[0] === t)[1];
       if (dias === 'CRM') return listo(true);
-      fecha.style.display = dias === null ? '' : 'none'; (dias === null ? fecha : inp).focus(); });
+      fecha.style.display = dias === null ? '' : 'none'; (dias === null ? fecha : inp).focus(); if (dias === null) try { fecha.showPicker(); } catch (e) {} });
+    fecha.addEventListener('change', () => { if (!inp.value.trim()) inp.focus(); });
     const ed = editor(px, antes, inp, chips, fecha, el('div', { cls:'pista' }, 'Enter guarda · Esc cancela'));
     inp.focus();
     const listo = crm => {
@@ -1403,13 +1405,16 @@ function pintarHoy(r, viejo) {
        el('button', { cls:'btn', onclick: marcar(x, 'SIN_RESPUESTA', 'Te lo vuelvo a mostrar') }, 'Todavía no')]
     : [esEscritorio() ? bRegistrar(x, 'Respondió', true) : el('button', { cls:'btn pri', onclick: () => { sessionStorage.setItem('crm_respondio', x.id); abrir(x.id, 'contacto'); } }, 'Respondió'),
        el('button', { cls:'btn', onclick: marcar(x, 'SIN_RESPUESTA', x.cadencia ? 'Sigue su cadencia' : 'Vuelve mañana para el seguimiento') }, 'Todavía no')] });
+  // Compró o vendió con vos y no tiene otra operación abierta: no hay que seguirlo, el ✓ lo saca de Hoy
+  const yaCerro = x => (x.estado === 'CLIENTE' || x.eC === 'CERRADA' || x.eV === 'VENDIDA') && ['', 'CERRADA'].includes(x.eC || '') && ['', 'VENDIDA'].includes(x.eV || '');
   const pintarPaso = x => {
     const canal = String(x.canal || '');
     const boton = canal === 'Llamada' || canal === 'WhatsApp' ? bWhatsApp(x) : canal ? el('button', { cls:'btn sec', onclick: () => abrir(x.id, 'agenda') }, 'Agendar ' + canal.toLowerCase()) : bWhatsApp(x);
     const cuando = [x.hora ? 'a las ' + x.hora : '', canal ? 'por ' + canal : ''].filter(Boolean).join(' · ');
     return item(Object.assign({}, x, { jugada: '' }), '', {
       extra: cuando || x.atrasado > 0 ? el('div', { cls:'dato' }, cuando, x.atrasado > 0 ? el('span', { cls:'rojo' }, (cuando ? ' · ' : '') + 'atrasado ' + x.atrasado + (x.atrasado === 1 ? ' día' : ' días')) : '') : '',
-      botones: [boton, esEscritorio() ? '' : el('button', { cls:'btn ico', icon:'ok', title:'Lo hice', 'aria-label':'Lo hice', onclick: () => abrir(x.id, 'contacto') })] });
+      botones: [boton, yaCerro(x) ? el('button', { cls:'btn ico', icon:'ok', title:'Listo: sacar de Hoy', 'aria-label':'Listo: sacar de Hoy', onclick: e => { e.stopPropagation();
+        document.querySelectorAll('#lista .t').forEach(t => { if (t.dataset.id === String(x.id)) sacarDeHoy(t, x.id); }); guardarPorDetras(api('api_accion', x.id, 'LISTO'), 'Listo, salió de Hoy'); } }) : esEscritorio() ? '' : el('button', { cls:'btn ico', icon:'ok', title:'Lo hice', 'aria-label':'Lo hice', onclick: () => abrir(x.id, 'contacto') })] });
   };
   // Tarea sin persona (anotada con el atajo): "Hecho" la saca
   const pintarTarea = x => el('div', { cls:'t tarea' + (x.atrasado > 0 ? ' urge' : '') },
@@ -2730,7 +2735,7 @@ function dibujarFicha(id, seg, r) {
   };
 
   // Historial en palabras (en el Sheet queda el código: CONTACTO, PROXIMO, LLAMADA_NO...)
-  const TIPO_TXT = { NO_VENDE:'Dejó de vender', OCULTAR_FICHA:'No mostrar ficha', MOSTRAR_FICHA:'Volver a mostrar ficha', CONTACTO:'Qué pasó', PROXIMO:'Próximo paso', LLAMADA_NO:'No contestó', LLAMADA_SI:'Contestó la llamada', RESPONDIO:'Contestó', MENSAJE:'Mensaje',
+  const TIPO_TXT = { LISTO:'Hecho, sin próximo paso', NO_VENDE:'Dejó de vender', OCULTAR_FICHA:'No mostrar ficha', MOSTRAR_FICHA:'Volver a mostrar ficha', CONTACTO:'Qué pasó', PROXIMO:'Próximo paso', LLAMADA_NO:'No contestó', LLAMADA_SI:'Contestó la llamada', RESPONDIO:'Contestó', MENSAJE:'Mensaje',
     OPCIONES:'Le mandaste opciones', NO_GUSTO:'No le gustó', REVISION:'Revisaste si publicó', NOTA:'Nota', ALTA:'Alta', DESCARTAR:'Archivado', AVISO:'Confirmación enviada', EVENTO:'Evento', 'EVENTO CORREGIDO':'Evento corregido' };
   const detalleTxt = x => {
     if (x.tipo !== 'PROXIMO') return x.detalle;
