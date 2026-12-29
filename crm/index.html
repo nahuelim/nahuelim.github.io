@@ -594,8 +594,8 @@
 <div id="cargando">Cargando</div>
 
 <script>
-const VERSION = '75';
-const COMPILACION = '75';   // cambia con cada ajuste de la app (sin cambiar Code.gs): se ve en Ajustes                               // tiene que coincidir con VERSION en Code.gs
+const VERSION = '76';
+const COMPILACION = '76';   // cambia con cada ajuste de la app (sin cambiar Code.gs): se ve en Ajustes                               // tiene que coincidir con VERSION en Code.gs
 const waUrl = (tel, texto) => 'https://wa.me/' + tel + (texto ? '?text=' + encodeURIComponent(texto) : '');   // abre la app de WhatsApp instalada
 const BLOQUEO_MIN = 60;                            // minutos en segundo plano antes de pedir Face ID de nuevo
 const LS = { url:'crm_url', key:'crm_key', cred:'crm_cred' };
@@ -1654,6 +1654,33 @@ function verBuscar() {
   }).catch(() => {}); }
 }
 
+// Formulario para crear a alguien de Notas sueltas (también desde el buscador)
+function crearContacto(x, quitar, alFallar) {
+  const nombre = el('input', { value: x.nuevo.nombre });
+  const tel = el('input', { type:'tel', inputmode:'tel', value: x.nuevo.tel || '', placeholder:'Buscando en tus contactos de Google…' });
+  const sug = el('div', { cls:'bt' });
+  const fuente = select(FUENTES, 'Conocido');
+  const rol = select(['VENDEDOR','COMPRADOR','AMBOS',''], x.nuevo.vende ? 'VENDEDOR' : '', ['Vende','Compra','Vende y compra','—']);
+  const nota = el('textarea', { style:'min-height:70px' }); nota.value = [x.nota, x.paso].filter(Boolean).join('. ');
+  const campo = (t, i) => el('div', {}, el('label', {}, t), i);
+  const fondo = el('div', { cls:'modal-fondo', onclick: e => { if (e.target === fondo) fondo.remove(); } }, el('div', { cls:'modal' },
+    el('h3', {}, 'Crear contacto'), campo('Nombre', nombre), campo('Teléfono', tel), sug, el('div', { cls:'grid2' }, campo('Fuente', fuente), campo('Rol', rol)), campo('Nota', nota),
+    el('button', { cls:'btn pri ancho', onclick: async () => {
+      if (!nombre.value.trim()) return toast('Falta el nombre', true);
+      fondo.remove(); quitar();
+      try { toast(await api('api_bandejaNuevo', x.fila, { NOMBRE: nombre.value.trim(), TELEFONO: tel.value.trim(), FUENTE: fuente.value, ROL: rol.value, NOTA: nota.value.trim() })); refrescar(); }
+      catch (e) { alFallar(); }
+    } }, 'Crear'),
+    el('button', { cls:'btn ancho', onclick: () => fondo.remove() }, 'Cancelar')));
+  document.body.append(fondo);
+  // Si está agendado en tu teléfono (Contactos de Google), completa el número
+  if (!x.nuevo.tel) api('api_telGoogle', x.nuevo.nombre).then(xs => {
+    tel.placeholder = xs.length ? 'Elegí abajo o escribilo' : 'No lo encontré en tus contactos: escribilo o pegalo';
+    if (xs.length === 1 && !tel.value) tel.value = xs[0].tel;
+    if (xs.length) sug.replaceChildren(...xs.map(o => el('button', { cls:'btn', type:'button', onclick: () => { tel.value = o.tel; if (!nombre.value.trim()) nombre.value = o.nombre; } }, o.nombre + ' · ' + o.tel)));
+  }).catch(() => { tel.placeholder = 'Escribilo o pegalo'; });
+}
+
 // Notas sueltas (antes "Para ordenar"): lo que anotaste con el atajo, con el destino que propone el CRM. Confirmar · Editar · Descartar; "Confirmar todo" arriba.
 // Se ve entero y abierto, para leerlo de una pasada. Lo que confirmás va a la ficha de esa persona (nota y/o próximo paso) o queda como tarea.
 function paraOrdenar(caja, alCambiar) {
@@ -1724,35 +1751,10 @@ function paraOrdenar(caja, alCambiar) {
         el('button', { cls:'btn', onclick: () => { Object.assign(x, { id: c.id, nombre: c.nombre, alternativas: [] }); pintar(); } }, etiq(c)))) : '',
       el('div', { cls:'bt' },
         listo(x) ? el('button', { cls:'btn sec', onclick: () => confirmar([x]) }, 'Confirmar') : '',
-        x.nuevo ? el('button', { cls:'btn pri', onclick: () => crearContacto(x) }, 'Crear contacto') : '',
+        x.nuevo ? el('button', { cls:'btn pri', onclick: () => crearContacto(x, () => { items = items.filter(y => y !== x); pintar(); }, cargar) }, 'Crear contacto') : '',
         el('button', { cls:'btn', onclick: () => editor(x, nodo) }, 'Editar'),
         el('button', { cls:'btn peligro', onclick: () => { items = items.filter(y => y !== x); pintar(); api('api_bandejaDescartar', x.fila).catch(() => cargar()); } }, 'Descartar')));
     return nodo;
-  };
-  const crearContacto = x => {
-    const nombre = el('input', { value: x.nuevo.nombre });
-    const tel = el('input', { type:'tel', inputmode:'tel', value: x.nuevo.tel || '', placeholder:'Buscando en tus contactos de Google…' });
-    const sug = el('div', { cls:'bt' });
-    const fuente = select(FUENTES, 'Conocido');
-    const rol = select(['VENDEDOR','COMPRADOR','AMBOS',''], x.nuevo.vende ? 'VENDEDOR' : '', ['Vende','Compra','Vende y compra','—']);
-    const nota = el('textarea', { style:'min-height:70px' }); nota.value = [x.nota, x.paso].filter(Boolean).join('. ');
-    const campo = (t, i) => el('div', {}, el('label', {}, t), i);
-    const fondo = el('div', { cls:'modal-fondo', onclick: e => { if (e.target === fondo) fondo.remove(); } }, el('div', { cls:'modal' },
-      el('h3', {}, 'Crear contacto'), campo('Nombre', nombre), campo('Teléfono', tel), sug, el('div', { cls:'grid2' }, campo('Fuente', fuente), campo('Rol', rol)), campo('Nota', nota),
-      el('button', { cls:'btn pri ancho', onclick: async () => {
-        if (!nombre.value.trim()) return toast('Falta el nombre', true);
-        fondo.remove(); items = items.filter(y => y !== x); pintar();
-        try { toast(await api('api_bandejaNuevo', x.fila, { NOMBRE: nombre.value.trim(), TELEFONO: tel.value.trim(), FUENTE: fuente.value, ROL: rol.value, NOTA: nota.value.trim() })); refrescar(); }
-        catch (e) { cargar(); }
-      } }, 'Crear'),
-      el('button', { cls:'btn ancho', onclick: () => fondo.remove() }, 'Cancelar')));
-    document.body.append(fondo);
-    // Si está agendado en tu teléfono (Contactos de Google), completa el número
-    if (!x.nuevo.tel) api('api_telGoogle', x.nuevo.nombre).then(xs => {
-      tel.placeholder = xs.length ? 'Elegí abajo o escribilo' : 'No lo encontré en tus contactos: escribilo o pegalo';
-      if (xs.length === 1 && !tel.value) tel.value = xs[0].tel;
-      if (xs.length) sug.replaceChildren(...xs.map(o => el('button', { cls:'btn', type:'button', onclick: () => { tel.value = o.tel; if (!nombre.value.trim()) nombre.value = o.nombre; } }, o.nombre + ' · ' + o.tel)));
-    }).catch(() => { tel.placeholder = 'Escribilo o pegalo'; });
   };
   const pegar = () => {
     const t = el('textarea', { style:'min-height:160px', placeholder:'Escribí o pegá una o varias notas (una por línea). Ej.: Mara: recordame mañana a las 11 confirmarle' });
@@ -1791,10 +1793,12 @@ function paraOrdenar(caja, alCambiar) {
     if (q !== ultimo) return;
     const ir = id => { cerrar(); inp.blur(); abrir(id, 'contacto'); };
     const sec = (titulo, xs, pintar) => xs.length ? [el('h4', {}, titulo + ' (' + xs.length + ')'), ...xs.map(pintar)] : [];
-    const nada = !r.personas.length && !r.fichas.length && !r.notas.length;
+    const nada = !r.personas.length && !r.fichas.length && !r.notas.length && !(r.agendados || []).length;
     res.replaceChildren(
       ...sec('Personas', r.personas, x => el('div', { cls:'rb', onclick: () => ir(x.id) }, el('b', {}, String(x.nombre).split(' - ')[0]),
         el('small', {}, [x.resumen, x.estado === 'NUEVO' ? 'Lead' : x.estado].filter(Boolean).join(' · ')), x.por ? el('small', {}, x.por) : '')),
+      ...sec('En tu agenda, falta crearlo en el CRM', r.agendados || [], a => el('div', { cls:'rb', onclick: () => { cerrar(); inp.blur(); crearContacto({ fila: a.fila, nuevo: { nombre: a.nombre, tel: a.tel } }, () => {}, () => {}); } },
+        el('b', {}, a.nombre), el('small', {}, a.tel + ' · tocá para crearlo'))),
       ...sec('Propiedades', r.fichas, f => el('div', { cls:'rb' }, el('b', {}, f.texto),
         el('div', { cls:'lk' }, f.link ? el('a', { href:f.link, target:'_blank', rel:'noopener' }, 'Mía') : '', f.og ? el('a', { href:f.og, target:'_blank', rel:'noopener' }, 'Original ↗') : ''))),
       ...sec('En lo que anotaste', r.notas, n => el('div', { cls:'rb', onclick: () => ir(n.id) }, el('b', {}, n.nombre), el('small', {}, n.fecha + ' · ' + n.texto))),
