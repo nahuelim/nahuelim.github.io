@@ -573,6 +573,7 @@
     #lista .t.tarea { display:flex; align-items:center; gap:16px; margin:0; padding:12px 16px 12px 35px; border:0; border-top:1px solid var(--linea); border-radius:0; box-shadow:none; }
     #lista .t.tarea .f1 { order:0; } #lista .t.tarea .f1 .dias { display:none; } #lista .t.tarea .nom { font-size:14px; } #lista .t.tarea .dato { flex:1; margin:0; } #lista .t.tarea.urge .dato { color:var(--alerta); } #lista .t.tarea .acc { margin:0; }
     .pl .acc { flex-wrap:nowrap; gap:2px; } .pl .acc .btn:not(.ico) { padding:0 10px; }
+    .pl .acc:has(.btn:not(.ico) ~ .btn:not(.ico)) { flex-wrap:wrap; }   /* Respondió + Todavía no: dos renglones, no pisan el próximo paso */
     .pl:not(:hover):not(.abierta) .acc .btn.pri:not(:focus-visible) { background:none; border-color:transparent; color:var(--azul); }
     .pl:not(:hover):not(.abierta) .acc .btn.pri.cerrar { background:none; color:var(--alerta); }
   }
@@ -600,8 +601,8 @@
 <div id="cargando">Cargando</div>
 
 <script>
-const VERSION = '78';
-const COMPILACION = '78.1';   // cambia con cada ajuste de la app (sin cambiar Code.gs): se ve en Ajustes                               // tiene que coincidir con VERSION en Code.gs
+const VERSION = '79';
+const COMPILACION = '79';   // cambia con cada ajuste de la app (sin cambiar Code.gs): se ve en Ajustes                               // tiene que coincidir con VERSION en Code.gs
 const waUrl = (tel, texto) => 'https://wa.me/' + tel + (texto ? '?text=' + encodeURIComponent(texto) : '');   // abre la app de WhatsApp instalada
 const BLOQUEO_MIN = 60;                            // minutos en segundo plano antes de pedir Face ID de nuevo
 const LS = { url:'crm_url', key:'crm_key', cred:'crm_cred' };
@@ -1443,7 +1444,7 @@ function pintarHoy(r, viejo) {
        el('button', { cls:'btn', onclick: marcar(x, 'MAS_OPCIONES', 'Quedó para mandarle más opciones') }, 'Mandar más'),
        el('button', { cls:'btn', onclick: marcar(x, 'SIN_RESPUESTA', 'Te lo vuelvo a mostrar') }, 'Todavía no')]
     : [esEscritorio() ? bRegistrar(x, 'Respondió', true) : el('button', { cls:'btn pri', onclick: () => { sessionStorage.setItem('crm_respondio', x.id); abrir(x.id, 'contacto'); } }, 'Respondió'),
-       el('button', { cls:'btn', onclick: marcar(x, 'SIN_RESPUESTA', x.cadencia ? 'Sigue su cadencia' : 'Vuelve mañana para el seguimiento') }, 'Todavía no')] });
+       el('button', { cls:'btn', onclick: marcar(x, 'SIN_RESPUESTA', x.cadencia ? 'Sigue su cadencia' : 'Vuelve mañana para el seguimiento') }, 'Todavía no'), x.deuda && esEscritorio() ? bOpciones(x) : ''].filter(Boolean) });
   // Compró o vendió con vos y no tiene otra operación abierta: no hay que seguirlo, el ✓ no pregunta nada
   const yaCerro = x => (x.estado === 'CLIENTE' || x.eC === 'CERRADA' || x.eV === 'VENDIDA') && ['', 'CERRADA'].includes(x.eC || '') && ['', 'VENDIDA'].includes(x.eV || '');
   // ✓ en todas las personas de Para hoy: ya lo hice. Queda en el historial, sale de Hoy y pregunta cuándo retomarlo. Sin respuesta (20 s) = Seguimiento: lo calcula el CRM desde mañana.
